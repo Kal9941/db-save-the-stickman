@@ -17,11 +17,12 @@
 
 ## 2. Executive Delivery Log (most recent first)
 
-- 2026-12-12 · (uncommitted) · **R1-03 word seed** · `20261212101922_r1_words.sql` on `dev` (operator's OK): 300 pt-BR words (10 categories × 10/10/10), each evaluated blind by its own `claude -p` session, 4 replaced after 2 rewrites; review `docs/words/2026-12-12-r1-word-review.md`; pgTAP 139/139 local and `dev`; app told in `B-005`.
+- 2026-12-12 · (uncommitted) · **S-001 QA players** · `20261212115304_qa_players.sql` on `dev` (operator's OK): `words.test_only`, `private.test_players` allow-list (empty in migrations), `pick_word` list path, `qa_reset_player`; dev-only script listed the operator's QA account with 3 fixed words; pgTAP 155/155 local and `dev`; data in `PROJECT_CONTEXT.md` §9.
+- 2026-12-12 · `adee387` · **R1-03 word seed** · `20261212101922_r1_words.sql` on `dev` (operator's OK): 300 pt-BR words (10 categories × 10/10/10), each evaluated blind by its own `claude -p` session, 4 replaced after 2 rewrites; review `docs/words/2026-12-12-r1-word-review.md`; pgTAP 139/139 local and `dev`; app told in `B-005`.
 > A delivered item becomes ≤ 3 lines here (date, commit, result, what it covers).
-- 2026-12-12 · (uncommitted) · **F-002 solved-words count** · `20261212025644_words_solved.sql` on `dev` (operator's OK): `profiles.words_solved` backfilled from won games, +1 per win in `private.finish_game`, `wordsSolved` in `profile`; pgTAP 132/132 local and `dev`; app told in `B-004`.
-- 2026-12-12 · (uncommitted) · **R1-01 project setup / F-003** · operator enabled anonymous sign-ins on `jogo-forca-dev` (dashboard); checked `/auth/v1/settings` → `anonymous_users: true`; app told in `B-003`.
-- 2026-12-11 · (uncommitted) · **R1-04 game RPCs / F-001** · `20261212021800_game_rpcs.sql` on `dev` (operator's OK): `start_or_resume_game`, `guess_letter`, `use_hint`, `get_game` (`jsonb`, `private` helpers, errors `JF001`–`JF008`, 250 ms per-game interval); pgTAP 130/130 local and `dev`. Design + plan in `docs/superpowers/`; final review: no critical, `get_game` added (operator), 6 minors deferred.
-- 2026-12-11 · (uncommitted) · **R1-02 core schema + RLS** · `20261211213140_core_schema.sql` pushed to `dev` (operator's OK, CLI consent); pgTAP 43/43 green locally and on `dev` (`schema` 27, `rls` 16).
+- 2026-12-12 · `adee387` · **F-002 solved-words count** · `20261212025644_words_solved.sql` on `dev` (operator's OK): `profiles.words_solved` backfilled from won games, +1 per win in `private.finish_game`, `wordsSolved` in `profile`; pgTAP 132/132 local and `dev`; app told in `B-004`.
+- 2026-12-12 · `adee387` · **R1-01 project setup / F-003** · operator enabled anonymous sign-ins on `jogo-forca-dev` (dashboard); checked `/auth/v1/settings` → `anonymous_users: true`; app told in `B-003`.
+- 2026-12-11 · `adee387` · **R1-04 game RPCs / F-001** · `20261212021800_game_rpcs.sql` on `dev` (operator's OK): `start_or_resume_game`, `guess_letter`, `use_hint`, `get_game` (`jsonb`, `private` helpers, errors `JF001`–`JF008`, 250 ms per-game interval); pgTAP 130/130 local and `dev`. Design + plan in `docs/superpowers/`; final review: no critical, `get_game` added (operator), 6 minors deferred.
+- 2026-12-11 · `adee387` · **R1-02 core schema + RLS** · `20261211213140_core_schema.sql` pushed to `dev` (operator's OK, CLI consent); pgTAP 43/43 green locally and on `dev` (`schema` 27, `rls` 16).
 
 ## 3. Historical notes

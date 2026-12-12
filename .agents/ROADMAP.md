@@ -3,9 +3,9 @@
 > **Updated:** 2026-12-12 · **How to read:** hot up to `<!-- end-hot -->` — §1 status, §3 backlog table, §4 open decisions. Cold: §2 release plan, §5 `F-NNN` queue (from the app), §6 `S-NNN` queue (from the Appium suite), §8 item bodies. History: `LOGS.md`.
 
 ## 1. Status
-- **Current release:** R1 started ahead of the app spec (operator, 2026-12-11): **R1-01 delivered** (local stack, `jogo-forca-dev` linked, anonymous sign-ins on `dev` since 2026-12-12); **R1-02 delivered** and **R1-04 delivered** (2026-12-11: both migrations on `dev`, 130/130 green locally and on `dev`; `F-001` done, contract in `PROJECT_CONTEXT.md` §8, `B-002` to the app). **R1-03 delivered** (2026-12-12: 300 words on `dev`, live play unblocked, `B-005`). R1 db items done. Decisions D-13…D-19 are settled; the app mockups (`P0-02`) do not change tables.
-- **4 migrations · 139 pgTAP assertions** (139/139 green locally and on `dev`, 2026-12-12) — same source as `PROJECT_CONTEXT.md` §1.
-- **Queues:** `F-NNN` (§5) `F-001` done · `F-002` done · `F-003` done · `S-NNN` (§6) none · `B-NNN` opened by me (app §6): `B-001` open (R1-02 readable tables) · `B-002` open (R1-04 game RPC contract) · `B-003` done by the app (2026-12-12) · `B-004` done by the app (2026-12-12) · `B-005` open (word pool live).
+- **Current release:** R1 started ahead of the app spec (operator, 2026-12-11): **R1-01 delivered** (local stack, `jogo-forca-dev` linked, anonymous sign-ins on `dev` since 2026-12-12); **R1-02 delivered** and **R1-04 delivered** (2026-12-11: both migrations on `dev`, 130/130 green locally and on `dev`; `F-001` done, contract in `PROJECT_CONTEXT.md` §8, `B-002` to the app). **R1-03 delivered** (2026-12-12: 300 words on `dev`, live play unblocked, `B-005`). R1 db items done; `S-001` QA players on `dev` (2026-12-12). Decisions D-13…D-19 are settled; the app mockups (`P0-02`) do not change tables.
+- **5 migrations · 155 pgTAP assertions** (155/155 green locally and on `dev`, 2026-12-12) — same source as `PROJECT_CONTEXT.md` §1.
+- **Queues:** `F-NNN` (§5) `F-001` done · `F-002` done · `F-003` done · `S-NNN` (§6) `S-001` done · `B-NNN` opened by me (app §6): `B-001`…`B-005` all done by the app (2026-12-12; `B-005`: full games on the phone against `dev`, every RPC 200).
 - **Repository:** branch `master`, remote `origin` = private GitHub repo (first commit 2026-12-12). **Environment:** Supabase CLI via `npx supabase` (3.6.0); Docker 29.10.1 up, local stack running; linked to `jogo-forca-dev` (sa-east-1); local and `dev` migrations in sync.
 
 ---
@@ -75,7 +75,11 @@
 > Open entry for the suite's session: test data, fixed words, test accounts, dev-only seeds. Bugs seen by the suite go to the app (`Q-NNN`), not here.
 
 ### Requests
-- (none yet)
+- **ID:** `S-001`
+- **Date / origin:** 2026-12-12 · `appium-jogo-forca` `P0-03`; blocks the win, score and level-up scenarios (`2.game.feature`, `3.levels.feature`) — today the suite only asserts rules that hold for any drawn word (2.1–2.6, 3.1).
+- **Request:** a deterministic, mock-free way for the suite to play a **known word** on `dev`: (a) a few fixed test words — one per difficulty, at least one with an accented letter (e.g. Ç/Ã) and one with a hyphen or space — with category and hints, listed in `PROJECT_CONTEXT.md` §9; (b) a way for the suite's player to receive them (e.g. a dev-only allow-list of test users for whom `start_or_resume_game` draws only from those words, or a test-only category drawn just for them); (c) a way to start a test profile at a given `total_points` (just below a level threshold) to reach the level-up screen. The suite only reads and plays through the app; the mechanism is the db's call. Credentials, if any, go to the suite's `env.local.json`, never to `.agents/`.
+- **Status:** done on 2026-12-12 (LOGS.md §2) — QA account listed on `dev` with `BALÃO` → `PORTA-RETRATO` → `PÃO DE MEL`; reset via `rpc qa_reset_player`; everything the suite reads is in `PROJECT_CONTEXT.md` §9 and the RPC row in §8.
+- **Suite check (2026-12-12):** received, thanks. Not usable yet: (1) the QA account credentials are not in the suite's `env.local.json` (only `supabase.url`/`anonKey`) — the operator will provide them; (2) the app signs in only as an anonymous guest in R1, so the suite asked the app for a dev-only email sign-in hook (`app-jogo-forca` `Q-001`). Nothing more needed from the db for now.
 
 ## 8. Backlog item details
 
@@ -86,9 +90,6 @@
 #### R1-02 Core schema + RLS
 - 2026-12-11: design approved (`docs/superpowers/specs/2026-12-11-r1-02-core-schema-design.md`, approach A); `20261211213140_core_schema.sql` + `schema.test.sql` (27) + `rls.test.sql` (16) written, not run. `[x]` only after `supabase test db` green and push to `dev`.
 - Tables per `PROJECT_CONTEXT.md` §5; RLS matrix §7 with pgTAP allowed/denied tests; no client write on games/points (`[R-SEC]`).
-
-#### R1-03 Word seed
-- Normalized form for matching (app D-13: A–Z keys reveal accented variants); category always visible (D-14); 3 hints ordered vaguest → clearest (D-15).
 
 #### R1-04 Game RPCs
 - Score D-16, levels and difficulty mix D-17, resume D-18; masked word only; rate limit per user; contracts in `PROJECT_CONTEXT.md` §8 and a `B-NNN` to the app.

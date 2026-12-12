@@ -149,6 +149,9 @@ Operational discipline checklist, valid for **every** turn, whatever was asked.
 | `supabase db query --remote --read-only` | read-only SQL on `dev` (runs as `supabase_read_only_user`; `--remote`/`test db --remote` mutations need the operator's OK, then `--yes`) |
 | Supabase dashboard (dev) | logs, auth users, RLS inspection |
 | `psql` on the local stack | `\d`, `EXPLAIN ANALYZE`, `set role authenticated` + `request.jwt.claims` to impersonate |
+| `supabase/words/*.js` | `validate.js <pool.json>` (no AI) · `build-migration.js <pool.json> <migration.sql>` · `evaluate.js` (blind hint check, one `claude -p` session per word; costly: see `[R-ARCH]` word pool) · tests `node --test supabase/words/lib.test.js` |
+| Supabase CLI in agent shells | always `< /dev/null` (`migration new` hung inside `$( )`, 2026-12-12) |
+| `supabase db query -f` | runs ONE command: wrap multi-statement scripts in a `do $$ … $$` block (S-001 dev script, 2026-12-12) |
 
 ### 2.3 Failure signatures
 | Symptom | Probable cause |
@@ -159,6 +162,8 @@ Operational discipline checklist, valid for **every** turn, whatever was asked.
 | Layer / topic | Rule | Why |
 |---|---|---|
 | Grants (2026-12-11, R1-02) | Supabase grants ALL on new `public` tables/sequences/functions to `anon`/`authenticated`; the core migration revokes that by default privileges for role `postgres`, so **every new table/function must grant explicitly** what clients need. `PUBLIC` keeps the global EXECUTE default on functions → each new function also needs `revoke execute ... from public`. | a per-schema default-privilege revoke cannot remove a global default; RLS alone is not relied on |
+| Word pool (2026-12-12, R1-03) | Hints are checked against the word as a **whole word** (`PÉ` inside "perna" is fine); blind rule 3 shows hint 1 **without** the length pattern (operator); seed words never reuse test fixtures (`AÇAÍ`, `PÉ-DE-MOLEQUE`, `JABUTICABA`). Evaluation cost: generate + `validate.js` with no AI, pilot ~20 words before a full run, batch words per session, concurrency ≤ 4, ask the operator before any full re-run. | R1-03 used ~3,000 `claude -p` calls (limit hits, mid-run rule change, full system prompt per call) |
+| QA data on `dev` (2026-12-12, S-001) | Pool tests count only `not test_only` words; pgTAP fixtures never reuse dev QA names (`Teste QA`, `BALÃO`, `PORTA-RETRATO`, `PÃO DE MEL`) because `test db --remote` runs against that data. QA powers are gated by `private.test_players`, empty in every migration; dev rows come only from `supabase/dev/*.sql`, real UUIDs never committed. | the first QA script run broke `words.test.sql` and collided with `schema.test.sql`'s `GUARDA-CHUVA` |
 
 ## 4. System heuristics `[R-UI]`
 ### 4.1 Game RPCs
