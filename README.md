@@ -1,0 +1,92 @@
+# 🗄️ Save the Stickman DB — Postgres backend for an Android hangman
+
+![Supabase CLI](https://img.shields.io/badge/Supabase%20CLI-3.6.0-3FCF8E?style=for-the-badge&logo=supabase&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)
+![pgTAP](https://img.shields.io/badge/pgTAP-139%20assertions-2E7D32?style=for-the-badge)
+![RLS](https://img.shields.io/badge/RLS-default%20deny-B71C1C?style=for-the-badge)
+[![AI Governance](https://img.shields.io/badge/AI%20Governance-ACF-1B2A4A?style=for-the-badge)](#-ai-agent-governance-agents)
+
+> **162 tests** (139 pgTAP + 23 `node:test`) · Supabase (Postgres 17, RLS, `security definer` RPCs) · the database behind "Salve o Boneco": the hidden word, the score and the levels live here, never on the device.
+
+> **Language Note:** code, docs and commits are in English; seed words and hints are pt-BR.
+
+## ⚡ Executive Summary
+| Capability | Implementation | Result |
+|---|---|---|
+| Hidden word never leaves the server | game state built by `private.game_state`; the word appears only once the game ends | covered by `game_guess`/`game_get` pgTAP |
+| Clients cannot write game or score rows | RLS on every `public` table, default deny; writes only through `security definer` RPCs with `set search_path = ''` | `rls.test.sql` (21 assertions) |
+| Game RPCs | `start_or_resume_game`, `guess_letter`, `use_hint`, `get_game` returning one JSON game state; errors `JF001`–`JF008` | 79 assertions across 4 files |
+| Score and levels | points by difficulty, hint cost, level mix for word picking, `words_solved` counter | `game_guess`, `game_start` |
+| Rate limit | minimum interval per game (`game_rules.min_action_interval_ms`, 250 ms) → `JF007` | `game_guess` |
+| Word seed | 300 pt-BR words, 10 categories × 10 easy/10 medium/10 hard, each word's hints evaluated blind by an independent AI session | `words.test.sql` (7 assertions), `docs/words/2026-12-12-r1-word-review.md` |
+
+## 🔍 Code Tour
+| Path | What it holds |
+|---|---|
+| `supabase/migrations/` | schema + RLS, game RPCs, solved-words count, word seed (4 migrations, never edited once applied) |
+| `supabase/tests/` | pgTAP suites, one file per area |
+| `supabase/words/` | word pool tooling: validator, blind hint evaluator, migration generator, the pool and its evaluation records |
+| `docs/superpowers/` | design specs and implementation plans |
+| `docs/words/` | the human-readable word review |
+| `.agents/` | agent rules, context, roadmap and delivery log |
+
+## 🏗️ Architecture
+The Android app (`app-jogo-forca`) calls PostgREST RPCs with the user's JWT (anonymous guest sessions included). Every RPC is `security definer`, checks `auth.uid()`, and works on fully qualified names; helper logic lives in a `private` schema that no client role can reach. Clients only `select` their own rows where reading is allowed.
+
+## 🧪 Test Distribution
+| Suite | Assertions | Covers |
+|---|---|---|
+| `schema.test.sql` | 32 | tables, columns, defaults, constraints, private schema |
+| `rls.test.sql` | 21 | policies and grants per role |
+| `game_start.test.sql` | 17 | start/resume, word picking by level |
+| `game_guess.test.sql` | 35 | guesses, win/lose, score, level up, rate limit |
+| `game_hint.test.sql` | 17 | hint cost and order |
+| `game_get.test.sql` | 10 | read-only recovery of a game state |
+| `words.test.sql` | 7 | the seeded pool: counts, format, hints never contain their word |
+| `supabase/words/lib.test.js` | 23 | pool validation, evaluator scoring, SQL generation |
+
+## ⚙️ Getting Started
+Requires Docker and Node.
+
+```bash
+npx supabase start
+npx supabase db reset
+npx supabase test db
+node --test supabase/words/lib.test.js
+```
+
+## 🔄 CI/CD
+No CI yet; the gates above run locally before every commit, and migrations reach the `dev` project only after a green local run.
+
+## 🤖 AI Agent Governance (`.agents/`)
+Agent work follows the Agents Context Framework (ACF, DEV profile): rules, context, plan and history in four files, read hot/cold.
+
+| File | Holds |
+|---|---|
+| `AGENTS.md` | operating rules and lessons |
+| `PROJECT_CONTEXT.md` | stack, schema, RPC contract, environments, inventory |
+| `ROADMAP.md` | status, release plan, backlog, request queues with the app and the test suite |
+| `LOGS.md` | what was delivered and validated |
+
+Skills: `init-project-context`, `update-context`, `pre-commit`, `monitor-pedidos`. Docs lint: `node .agents/lint-agents.js`.
+
+## 🔮 Roadmap
+
+* [x] **R1 — Core:** project setup (local stack, `dev` project, guest sign-ins), core schema + RLS, game RPCs, solved-words count, 300-word seed.
+* [ ] **R2 — Launch:** Google login + guest linking, nickname, word of the day, rankings, account deletion.
+* [ ] **R3 — Offline practice:** nothing in the database (the offline pack ships with the app).
+* [ ] **R4 — Engagement:** streak, weekly ranking.
+
+### ✅ Implemented
+R1-01 project setup · R1-02 core schema + RLS · R1-04 game RPCs · F-002 solved-words count · R1-03 word seed.
+
+### ⬜ Pending
+R2 and R4 items above.
+
+---
+
+## 👤 Author
+**Klismam Monteiro** — QA Automation Engineer
+* **LinkedIn:** [klismam-monteiro](https://www.linkedin.com/in/klismam-monteiro-17bb37201)
+* **GitHub:** [@Kal9941](https://github.com/Kal9941)
+* **Email:** [klismammonteiro1994@gmail.com](mailto:klismammonteiro1994@gmail.com)

@@ -1,0 +1,12 @@
+# Supabase local
+supabase/.temp/
+supabase/.branches/
+.env
+supabase/.env
+*.dump
+
+# Agent session artifacts
+.claude/settings.local.json
+
+# Superpowers plan workspaces (scratch)
+.superpowers/

@@ -1,0 +1,27 @@
+# LOGS.md — Validation and Delivery Changelog · bd-jogo-forca
+
+> **Write-only:** never read at session start; look up by `Grep` of date, `F-`/`S-`/`B-NNN`, migration or RPC name. Writing rules in `AGENTS.md` §0.1 `[R-DOC]` and §6.2.
+
+## 1. Validations and increments
+> One line per event, most recent first: `- <YYYY-MM-DD> (<session>) · <file/identifiers> · request · result`.
+- 2026-12-11 (session) · `tests/rls.test.sql`, `tests/schema.test.sql` · R1-02 · remote `test db` failed (`plan(integer) does not exist`): CLI runs as `cli_login_postgres` without USAGE on `extensions`; tests now `set local role postgres` + pin `search_path` (and `reset role` → `set local role postgres`). 43/43 local and `dev`.
+- 2026-12-11 (session) · `app-jogo-forca` ROADMAP §6 · B-002 · opened: R1-04 game RPC contract (`[R-DBTOAPP]`); F-001 done.
+- 2026-12-11 (session) · `20261212021800_game_rpcs.sql`, `tests/game_*.test.sql` · R1-04 · TDD per task (start → guess → hint → get_game), 130/130 local; pushed to `dev`, 130/130 remote.
+- 2026-12-11 (session) · `jogo-forca-dev` auth · R1-01 · anonymous sign-ins found off on `dev` (local config on; `config diff` showed nothing) → operator enables in the dashboard. F-001 received → in triage as R1-04.
+- 2026-12-11 (session) · `app-jogo-forca` ROADMAP §6 · B-001 · opened: R1-02 tables readable by the app (`[R-DBTOAPP]`).
+- 2026-12-11 (session) · Docker, `supabase start`, `supabase link` · R1-01 · Docker 29.10.1 up, local stack started; repo linked to `jogo-forca-dev` (operator's OK); 43/43 green locally.
+- 2026-12-11 (session) · `20261211213140_core_schema.sql`, `tests/schema.test.sql`, `tests/rls.test.sql` · R1-02 · design approved (approach A: words/games closed to clients); 43 assertions written; not run (no Docker), syntax check not run either.
+- 2026-12-11 (session) · Supabase projects · R1-01 · CLI login OK; `App-jogo-forca` found in us-west-2 → operator chose to recreate in sa-east-1 (latency per letter, D-08); `dev` only now, `prod` near R2.
+- 2026-12-11 (session) · `supabase/config.jsonc` · R1-01 · `npx supabase init` (CLI 3.6.0), anonymous sign-ins on; P-05 accepted (dev + prod); operator chose to start R1-02 before the app spec. Not validated: no Docker yet.
+- 2026-12-11 (setup) · `.agents/`, `.claude/skills/monitor-pedidos` · — · ACF 2.1.0 installed (DEV profile, database), with the rules of `app-jogo-forca` and queues `F-NNN` (app → db, §5) and `S-NNN` (suite → db, §6); outgoing `B-NNN` to the app. Stack: Supabase CLI + pgTAP.
+
+## 2. Executive Delivery Log (most recent first)
+
+- 2026-12-12 · (uncommitted) · **R1-03 word seed** · `20261212101922_r1_words.sql` on `dev` (operator's OK): 300 pt-BR words (10 categories × 10/10/10), each evaluated blind by its own `claude -p` session, 4 replaced after 2 rewrites; review `docs/words/2026-12-12-r1-word-review.md`; pgTAP 139/139 local and `dev`; app told in `B-005`.
+> A delivered item becomes ≤ 3 lines here (date, commit, result, what it covers).
+- 2026-12-12 · (uncommitted) · **F-002 solved-words count** · `20261212025644_words_solved.sql` on `dev` (operator's OK): `profiles.words_solved` backfilled from won games, +1 per win in `private.finish_game`, `wordsSolved` in `profile`; pgTAP 132/132 local and `dev`; app told in `B-004`.
+- 2026-12-12 · (uncommitted) · **R1-01 project setup / F-003** · operator enabled anonymous sign-ins on `jogo-forca-dev` (dashboard); checked `/auth/v1/settings` → `anonymous_users: true`; app told in `B-003`.
+- 2026-12-11 · (uncommitted) · **R1-04 game RPCs / F-001** · `20261212021800_game_rpcs.sql` on `dev` (operator's OK): `start_or_resume_game`, `guess_letter`, `use_hint`, `get_game` (`jsonb`, `private` helpers, errors `JF001`–`JF008`, 250 ms per-game interval); pgTAP 130/130 local and `dev`. Design + plan in `docs/superpowers/`; final review: no critical, `get_game` added (operator), 6 minors deferred.
+- 2026-12-11 · (uncommitted) · **R1-02 core schema + RLS** · `20261211213140_core_schema.sql` pushed to `dev` (operator's OK, CLI consent); pgTAP 43/43 green locally and on `dev` (`schema` 27, `rls` 16).
+
+## 3. Historical notes
