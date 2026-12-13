@@ -1,11 +1,11 @@
 # ROADMAP.md — Status, Release Plan, Backlog and Queues · bd-jogo-forca
 
-> **Updated:** 2026-12-12 · **How to read:** hot up to `<!-- end-hot -->` — §1 status, §3 backlog table, §4 open decisions. Cold: §2 release plan, §5 `F-NNN` queue (from the app), §6 `S-NNN` queue (from the Appium suite), §8 item bodies. History: `LOGS.md`.
+> **Updated:** 2026-12-13 · **How to read:** hot up to `<!-- end-hot -->` — §1 status, §3 backlog table, §4 open decisions. Cold: §2 release plan, §5 `F-NNN` queue (from the app), §6 `S-NNN` queue (from the Appium suite), §8 item bodies. History: `LOGS.md`.
 
 ## 1. Status
-- **Current release:** R1 started ahead of the app spec (operator, 2026-12-11): **R1-01 delivered** (local stack, `jogo-forca-dev` linked, anonymous sign-ins on `dev` since 2026-12-12); **R1-02 delivered** and **R1-04 delivered** (2026-12-11: both migrations on `dev`, 130/130 green locally and on `dev`; `F-001` done, contract in `PROJECT_CONTEXT.md` §8, `B-002` to the app). **R1-03 delivered** (2026-12-12: 300 words on `dev`, live play unblocked, `B-005`). R1 db items done; `S-001` QA players on `dev` (2026-12-12). Decisions D-13…D-19 are settled; the app mockups (`P0-02`) do not change tables.
-- **5 migrations · 155 pgTAP assertions** (155/155 green locally and on `dev`, 2026-12-12) — same source as `PROJECT_CONTEXT.md` §1.
-- **Queues:** `F-NNN` (§5) `F-001` done · `F-002` done · `F-003` done · `S-NNN` (§6) `S-001` done · `B-NNN` opened by me (app §6): `B-001`…`B-005` all done by the app (2026-12-12; `B-005`: full games on the phone against `dev`, every RPC 200).
+- **Current release:** R1 started ahead of the app spec (operator, 2026-12-11): **R1-01 delivered** (local stack, `jogo-forca-dev` linked, anonymous sign-ins on `dev` since 2026-12-12); **R1-02 delivered** and **R1-04 delivered** (2026-12-11: both migrations on `dev`, 130/130 green locally and on `dev`; `F-001` done, contract in `PROJECT_CONTEXT.md` §8, `B-002` to the app). **R1-03 delivered** (2026-12-12: 300 words on `dev`, live play unblocked, `B-005`). R1 db items done; `S-001` QA players on `dev` (2026-12-12). **R2 db (2026-12-13):** nickname, word of the day and rankings on `dev` (`F-005`..`F-007` done, `B-006`); `F-004` done (operator enabled Google on `dev`). Decisions D-13…D-19 are settled; the app mockups (`P0-02`) do not change tables.
+- **9 migrations · 217 pgTAP assertions** (217/217 green locally and on `dev`, 2026-12-13) — same source as `PROJECT_CONTEXT.md` §1.
+- **Queues:** `F-NNN` (§5) `F-001`..`F-003` done · `F-004`..`F-007` done · `S-NNN` (§6) `S-001` done · `B-NNN` opened by me (app §6): `B-001`…`B-005` done by the app (2026-12-12) · `B-006` open (R2 contract, 2026-12-13).
 - **Repository:** branch `master`, remote `origin` = private GitHub repo (first commit 2026-12-12). **Environment:** Supabase CLI via `npx supabase` (3.6.0); Docker 29.10.1 up, local stack running; linked to `jogo-forca-dev` (sa-east-1); local and `dev` migrations in sync.
 
 ---
@@ -19,15 +19,13 @@
 | R1-02 | Core schema + RLS | `words`, `games`, `profiles`, config tables; RLS matrix with pgTAP | §8 |
 | R1-04 | Game RPCs | `start_or_resume_game`, `guess_letter`, `use_hint`; score and levels | §8 |
 | R2-01 | Google provider + guest linking | Keep progress when a guest signs in with Google | §8 |
-| R2-02 | Nickname | `set_nickname`, unique, 3–16 chars, profanity filter | §8 |
-| R2-03 | Word of the day | `daily_words`, `start_daily`, 00:00 America/Sao_Paulo | §8 |
-| R2-04 | Rankings | Daily and overall views/RPC | §8 |
 | R2-05 | Account deletion | `delete_my_account` (Play policy) | §8 |
 | R4-01 | Engagement | Streak, weekly ranking | §8 |
 
 ---
 
 ## 4. Open decisions
+- **Q-02** (final review, 2026-12-13): the word of the day uses the 100 medium words of the shared pool, one per day, never reused → pool empty around **2027-03** (from the first daily call on `dev`/`prod`); `daily_status` then answers `unavailable`. Decide before then: a daily-only pool or adding medium words (word generation cost: `AGENTS.md` §3.7).
 - ~~Q-01~~ accepted by the operator on 2026-12-12: 10 categories × 30 words (10 per difficulty), delivered as R1-03.
 - ~~P-05~~ accepted by the operator on 2026-12-11: two Supabase projects, `dev` (development + Appium) and `prod`.
 
@@ -44,7 +42,9 @@
 - [x] Project setup (`R1-01`) — 2026-12-12
 - [x] Word seed (`R1-03`) — 300 words on `dev`, 2026-12-12 (`LOGS.md` §2)
 ### R2 — Launch
-- [ ] Google + guest linking (`R2-01`) · Nickname (`R2-02`) · Word of the day (`R2-03`) · Rankings (`R2-04`) · Account deletion (`R2-05`)
+- [x] Nickname (`R2-02`, `F-005`) · Word of the day (`R2-03`, `F-006`) · Rankings (`R2-04`, `F-007`) — on `dev` 2026-12-13 (`LOGS.md` §2)
+- [x] Google + guest linking, db side (`R2-01`, `F-004`) — `has_open_game` + Google provider on `dev` (operator) 2026-12-13; app flow in the app's R2 plan 1
+- [ ] Account deletion (`R2-05`)
 ### R3 — Offline practice
 - Nothing in the database (the offline pack is bundled in the app).
 ### R4 — Engagement
@@ -70,6 +70,26 @@
 - **Type:** project config (Auth)
 - **Request:** Anonymous sign-ins are **disabled** on the `dev` project (`GET /auth/v1/settings` → `external.anonymous_users: false`), so the app cannot create the guest user and Home stays on the error state. Please enable "Allow anonymous sign-ins" on `dev` (dashboard Authentication → Sign In / Providers, or `[auth] enable_anonymous_sign_ins = true` + `supabase config push`), and keep it on for `prod`; the `profiles` row trigger must cover anonymous users. Consider abuse protection (captcha/rate limit) as you see fit.
 - **Status:** done on 2026-12-12 (LOGS.md §2) — operator enabled anonymous sign-ins on `dev`; checked `GET /auth/v1/settings` → `anonymous_users: true`. App told in `B-003`. `prod` keeps it on when created (R2).
+- **ID:** `F-004`
+- **Date / origin:** 2026-12-13 · `app-jogo-forca` R2 spec §6.2/§7 (`docs/superpowers/specs/2026-12-13-r2-accounts-rankings-design.md`), D-05/D-19/D-34
+- **Type:** project config (Auth) + contract (additive field)
+- **Request:** (1) Google provider on `dev` with the operator's Google Cloud **Web** client id (Android client `com.kal9941.forca.dev` accepted as audience) — the app signs in natively with an ID token. (2) Manual identity linking enabled, so `linkIdentityWithIdToken` turns the anonymous guest into the Google user (same `auth.uid()`); anonymous sign-ins stay on. (3) Linking a Google identity already owned by another user must fail with the standard `identity_already_exists` error (the app then switches account after a warning, D-34; no merge). (4) Read-only `profiles.has_open_game` (normal game `in_progress`) in the own-row select, so the app knows whether a guest would lose an open game. Cleanup of abandoned anonymous users after a switch is your call.
+- **Status:** done on 2026-12-13 (LOGS.md §2) — db side: `profiles.has_open_game` (`20261213233145_r2_nickname.sql`); operator enabled the Google provider and manual linking on `dev` (`/auth/v1/settings` → `google: true`, `anonymous_users: true`; manual linking confirmed on by the operator, 2026-12-13). `identity_already_exists` is Supabase's standard error. Anonymous cleanup after a D-34 switch: none in R2 (separate proposal). `B-006`.
+- **ID:** `F-005`
+- **Date / origin:** 2026-12-13 · `app-jogo-forca` R2 spec §6.4/§7, D-23
+- **Type:** contract (new field + RPC)
+- **Request:** `profiles.nickname` (null by default, unique ignoring case) in the own-row select; `set_nickname(p_nickname)` for non-anonymous callers only → updated profile. Rules: 3–16 characters from letters, digits, `.` and `_`; basic profanity filter. Distinct `errcode`s for invalid format, taken, refused by the filter and anonymous caller (the app maps codes, never messages).
+- **Status:** done on 2026-12-13 (LOGS.md §2) — `set_nickname`, errors `JF012`–`JF015`, contract in `PROJECT_CONTEXT.md` §8, `B-006`.
+- **ID:** `F-006`
+- **Date / origin:** 2026-12-13 · `app-jogo-forca` R2 spec §6.5/§7, D-20 (operator 2026-12-13: daily independent of the normal game)
+- **Type:** contract (new tables/RPCs)
+- **Request:** One medium word per America/Sao_Paulo date, same for everyone. **One open game per kind**: a player may have one normal and one daily game in progress at the same time; `start_or_resume_game` never returns a daily game. `start_daily()` (non-anonymous only) → `GameState` + `kind` (`normal`/`daily`), resumes the open daily or returns today's finished one; `guess_letter`/`use_hint`/`get_game` work on it. `daily_status()` → state (`available`/`in_progress`/`done`), errors left, points, position (null when the player has no nickname). ×2 applied at finish (`game_rules`). A daily game still open when the day turns is finished as **lost (0 pts)** and further moves are rejected with a distinct `errcode`. `qa_reset_player` also resets the QA account's daily attempt (suite).
+- **Status:** done on 2026-12-13 (LOGS.md §2) — `start_daily`, `daily_status`, `kind` in `GameState`, `JF011`; the daily word leaves the normal draw (operator); contract in `PROJECT_CONTEXT.md` §8, `B-006`.
+- **ID:** `F-007`
+- **Date / origin:** 2026-12-13 · `app-jogo-forca` R2 spec §6.6/§7, D-22/D-35
+- **Type:** contract (new RPC)
+- **Request:** `get_ranking(p_kind, p_limit)` with `p_kind` `daily`/`overall`, login only → `rows` + `me`. Daily (today BRT, finished and won only): `{position, nickname, errors, hints, finishedAt}`, order solved → fewer errors → fewer hints → earlier finish (D-35). Overall: `{position, nickname, totalPoints}`, order total points desc → more words solved → earlier account. **Only players with a nickname are listed and counted** in positions; `me` has the same shape with position and nickname null when the caller has no nickname.
+- **Status:** done on 2026-12-13 (LOGS.md §2) — `get_ranking(p_kind, p_limit)`, `JF016`; contract in `PROJECT_CONTEXT.md` §8, `B-006`.
 
 ## 6. Queue of requests from the Appium suite (`appium-jogo-forca`) — prefix `S-NNN`
 > Open entry for the suite's session: test data, fixed words, test accounts, dev-only seeds. Bugs seen by the suite go to the app (`Q-NNN`), not here.

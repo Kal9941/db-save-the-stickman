@@ -118,7 +118,7 @@ Operational discipline checklist, valid for **every** turn, whatever was asked.
 ### 6.1 `init-project-context`
 1. Single session, no tab label.
 2. Besides the hot part, read `PROJECT_CONTEXT.md` §10.0 (`[HOT]`).
-3. **Queues on disk:** `Grep "Status:\*\* open\|in triage\|in progress"` in `ROADMAP.md` §5 (`F`) and §6 (`S`) — every `open` is triaged now; `B-NNN` I opened in `app-jogo-forca/.agents/ROADMAP.md` §6 (status belongs to the app). Arm `monitor-pedidos` if not armed.
+3. **Queues on disk:** `Grep "Status:\*\* open\|in triage\|in progress"` in `ROADMAP.md` §5 (`F`) and §6 (`S`) — every `open` is triaged now; `B-NNN` I opened in `app-jogo-forca/.agents/ROADMAP.md` §6 (status belongs to the app). **Always arm `monitor-pedidos`** (invoke the skill) before the report, even with every queue empty — never skip it on my own judgment (usage cost included); only the operator can waive it.
 4. **Environment, check only:** `docker ps` (local stack up?), `supabase status`, `supabase migration list --linked` (dev in sync with the repo?).
 5. **Report:** ✅ files read · 📌 current release and what is left · 🚨 §3 titles · 📬 `F`/`S` open, `B` pending · 🗄️ local stack and dev sync. Close with *"Full context loaded and operating rules active. Ready for the next command."*
 

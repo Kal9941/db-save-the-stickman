@@ -74,15 +74,15 @@ Skills: `init-project-context`, `update-context`, `pre-commit`, `monitor-pedidos
 ## 🔮 Roadmap
 
 * [x] **R1 — Core:** project setup (local stack, `dev` project, guest sign-ins), core schema + RLS, game RPCs, solved-words count, 300-word seed.
-* [ ] **R2 — Launch:** Google login + guest linking, nickname, word of the day, rankings, account deletion.
+* [ ] **R2 — Launch:** Google login + guest linking (db side), nickname, word of the day and rankings done; account deletion pending.
 * [ ] **R3 — Offline practice:** nothing in the database (the offline pack ships with the app).
 * [ ] **R4 — Engagement:** streak, weekly ranking.
 
 ### ✅ Implemented
-R1-01 project setup · R1-02 core schema + RLS · R1-04 game RPCs · F-002 solved-words count · R1-03 word seed.
+R1-01 project setup · R1-02 core schema + RLS · R1-04 game RPCs · F-002 solved-words count · R1-03 word seed · R2-02 nickname · R2-03 word of the day · R2-04 rankings · R2-01 Google login (db side).
 
 ### ⬜ Pending
-R2 and R4 items above.
+R2-05 account deletion · R4 items above.
 
 ---
 
