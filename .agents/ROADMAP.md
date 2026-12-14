@@ -104,6 +104,7 @@
 - **Date / origin:** 2026-12-13 · `appium-jogo-forca` `A-001` (`T-003` R1 recheck on the operator's phone)
 - **Request:** raise the **anonymous sign-in rate limit** on `dev` (Supabase Auth → Rate Limits, `anonymous_users`, default 30/hour per IP) to a value that fits the suite — e.g. 300/hour, or the maximum `dev` allows. Every suite scenario clears the app and signs in a fresh anonymous guest (`R-ISOLATE`); a ~15-scenario run plus re-runs exceeds 30/hour. Evidence: app logcat `auth signInAnonymously -> contract over_request_rate_limit` at 21:08–21:09 BRT, 2026-12-13; 4 of 11 scenarios failed on Home with `home_button_retry`. `dev` only; `prod` keeps the default.
 - **Status:** done on 2026-12-13 (LOGS.md §2) — operator raised `dev` anonymous sign-ins to **300/hour per IP** (dashboard); local `config.jsonc` mirrors it; `prod` keeps the default. Listed in `PROJECT_CONTEXT.md` §9.
+- **Suite check (2026-12-13):** received, thanks — the 4 scenarios that hit the limit re-ran green; `A-001` closed.
 
 ## 8. Backlog item details
 
