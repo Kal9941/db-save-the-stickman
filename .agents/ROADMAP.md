@@ -5,8 +5,8 @@
 ## 1. Status
 - **Current release:** R1 started ahead of the app spec (operator, 2026-12-11): **R1-01 delivered** (local stack, `jogo-forca-dev` linked, anonymous sign-ins on `dev` since 2026-12-12); **R1-02 delivered** and **R1-04 delivered** (2026-12-11: both migrations on `dev`, 130/130 green locally and on `dev`; `F-001` done, contract in `PROJECT_CONTEXT.md` §8, `B-002` to the app). **R1-03 delivered** (2026-12-12: 300 words on `dev`, live play unblocked, `B-005`). R1 db items done; `S-001` QA players on `dev` (2026-12-12). **R2 db (2026-12-13):** nickname, word of the day and rankings on `dev` (`F-005`..`F-007` done, `B-006`); `F-004` done (operator enabled Google on `dev`). Decisions D-13…D-19 are settled; the app mockups (`P0-02`) do not change tables.
 - **9 migrations · 217 pgTAP assertions** (217/217 green locally and on `dev`, 2026-12-13) — same source as `PROJECT_CONTEXT.md` §1.
-- **Queues:** `F-NNN` (§5) `F-001`..`F-003` done · `F-004`..`F-007` done · `S-NNN` (§6) `S-001`, `S-002` done · `B-NNN` opened by me (app §6): `B-001`…`B-005` done by the app (2026-12-12) · `B-006` open (R2 contract, 2026-12-13).
-- **Repository:** branch `master`, remote `origin` = private GitHub repo (first commit 2026-12-12). **Environment:** Supabase CLI via `npx supabase` (3.6.0); Docker 29.10.1 up, local stack running; linked to `jogo-forca-dev` (sa-east-1); local and `dev` migrations in sync.
+- **Queues:** `F-NNN` (§5) `F-001`..`F-003` done · `F-004`..`F-007` done · `S-NNN` (§6) `S-001`, `S-002` done · `B-NNN` opened by me (app §6): `B-001`…`B-005` done by the app (2026-12-12) · `B-006` done by the app (2026-12-14, R2 plans 1–3, checked on the phone).
+- **Repository:** branch `master`, remote `origin` = private GitHub repo (first commit 2026-12-12). **Environment:** Supabase CLI via `npx supabase` (3.6.0); Docker 29.10.1 (down on 2026-12-14: start Docker Desktop before `supabase test db`); linked to `jogo-forca-dev` (sa-east-1); local and `dev` migrations in sync.
 
 ---
 
