@@ -1,6 +1,6 @@
 # AGENTS.md — Agent Operating Rules · bd-jogo-forca
 
-> **Updated:** 2026-12-11 · **ACF template:** v2.1.0, DEV profile (database) · **Stable anchors:** `[R-*]` = rule, `[F-*]` = flow — cite the anchor, never "item N". · **Always-check list:** §0 `[R-CHECK]`.
+> **Updated:** 2026-12-13 · **ACF template:** v2.1.0, DEV profile (database) · **Stable anchors:** `[R-*]` = rule, `[F-*]` = flow — cite the anchor, never "item N". · **Always-check list:** §0 `[R-CHECK]`.
 > **One home per fact:** rules and lessons → this file · schema, RLS, RPC contracts → `PROJECT_CONTEXT.md` · status, backlog and the `F-NNN`/`S-NNN` queues → `ROADMAP.md` · what already happened → `LOGS.md`.
 > **How to read:** hot up to `<!-- end-hot -->` (the `init-project-context` skill reads only that); the rest is cold, opened on demand through the **Map** below. Section numbering is preserved on both sides.
 > **Purpose:** the Supabase database of the hangman game — schema, RLS, game logic in Postgres RPCs, word seed. The Android app (`app-jogo-forca`) talks to it directly (no own backend), so **this repo is the security boundary**. Product decisions: `app-jogo-forca/.agents/ROADMAP.md` §8 `P0-01` (single source, never copied here).
@@ -39,6 +39,7 @@ Operational discipline checklist, valid for **every** turn, whatever was asked.
 | A change alters a contract the app uses (RPC signature/return, table the app reads, error code) or the app must adopt something | `[R-DBTOAPP]` (§10): open a `B-NNN` in `app-jogo-forca/.agents/ROADMAP.md` §6 **at once, without asking**; never break a contract silently. Prefer additive changes; a breaking change needs the operator's OK (`[R-ASK]`). |
 | Operator asks for a **checklist**/status | `[R-CHECKLIST]` (§7.1): fixed format, queues re-read on disk. |
 | Operator asks to **commit** | `[R-PUSH]`: commit **and `git push origin master`** in the same turn; only `master`, never branch/PR. No remote yet → say the push is pending. |
+| Before **every** `git commit` | `[R-PRIVATE]`: the repo is going **public** (recruiters, operator 2026-12-13) — `bash .agents/check-private.sh` must print `OK` (no tracked file matching `.gitignore`, every sensitive path class ignored, no key/token/project ref in the staged diff). A new kind of sensitive file → add it to `.gitignore` **and** to the script's path list in the same commit. Never commit the project ref/URL, keys, real user ids/emails (fixtures use `example.com` and placeholder UUIDs; real dev copies end in `.local.sql`). A secret that reached any commit is **rotated**, not just removed (history stays public). |
 | Before **every** `git commit` | `[R-README]` (status, §11) checked against `ROADMAP.md` §1–§2. |
 | Fixing a failure | `[R-DIAG]`: 2 attempts on the same cause or 3 fixes on the same target → stop and ask; `[R-CAUSE]`: real defect × test/environment error |
 | Closing the turn | `[R-SYNC]`: docs synced in the same turn (`PROJECT_CONTEXT.md` §8 on any RPC change); summary of what was touched (`[R-TOUCHED]`) |
@@ -128,10 +129,10 @@ Operational discipline checklist, valid for **every** turn, whatever was asked.
 - Before closing: `supabase test db`; `node .agents/lint-agents.js`.
 
 ### 6.3 `pre-commit`
-- Environment flags: none. Never commit `.env`, `supabase/.env`, `.temp/`, keys (`grep -rn "service_role\|sb_secret_\|eyJ"` on the diff).
+- Environment flags: none. `[R-PRIVATE]`: after `git add`, `bash .agents/check-private.sh` must print `OK` (replaces the manual secret grep).
 - Docs: lint green; `[R-README]` status; `PROJECT_CONTEXT.md` §8 in the same commit as any RPC change; no `F`/`S` `done` without its `LOGS.md` entry.
 - Message `[R-COMMIT]`. Branch policy: `master` only, push in the same turn (`[R-PUSH]`); `git add` by named file.
-- Blocking checks: docs lint green; `supabase test db` green.
+- Blocking checks: docs lint green; `supabase test db` green; `bash .agents/check-private.sh` OK.
 
 ---
 
@@ -151,6 +152,7 @@ Operational discipline checklist, valid for **every** turn, whatever was asked.
 | `psql` on the local stack | `\d`, `EXPLAIN ANALYZE`, `set role authenticated` + `request.jwt.claims` to impersonate |
 | `supabase/words/*.js` | `validate.js <pool.json>` (no AI) · `build-migration.js <pool.json> <migration.sql>` · `evaluate.js` (blind hint check, one `claude -p` session per word; costly: see `[R-ARCH]` word pool) · tests `node --test supabase/words/lib.test.js` |
 | Supabase CLI in agent shells | always `< /dev/null` (`migration new` hung inside `$( )`, 2026-12-12) |
+| `.agents/check-private.sh` | `[R-PRIVATE]` pre-commit privacy check (tracked-but-ignored files, ignore coverage, secrets in the staged diff); exit 1 on any finding |
 | `supabase db query -f` | runs ONE command: wrap multi-statement scripts in a `do $$ … $$` block (S-001 dev script, 2026-12-12) |
 
 ### 2.3 Failure signatures

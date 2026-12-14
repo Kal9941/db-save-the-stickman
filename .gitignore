@@ -1,9 +1,37 @@
-# Supabase local
+# This repository is meant to be public: anything with credentials, project refs or real user data stays local.
+# Checked before every commit by .agents/check-private.sh (AGENTS.md [R-PRIVATE]).
+
+# Supabase local state (holds the linked project ref and CLI tokens)
 supabase/.temp/
 supabase/.branches/
+supabase/snippets/
+
+# Environment and secrets
 .env
+.env.*
+!.env.example
 supabase/.env
+supabase/.env.*
+secrets.properties
+*.local.json
+service-account*.json
+credentials*.json
+*.pem
+*.key
+*.p12
+*.jks
+*.keystore
+
+# Dev-only data with real ids (keep the committed script with placeholder UUIDs; real copies end in .local.sql)
+supabase/dev/*.local.sql
+
+# Database dumps and backups (may contain real users)
 *.dump
+*.backup
+*.sql.gz
+
+# Logs
+*.log
 
 # Agent session artifacts
 .claude/settings.local.json

@@ -36,7 +36,7 @@ Supabase database of the hangman game (`app-jogo-forca`): schema, RLS, game logi
 ## 3. Directory Structure
 ```text
 bd-jogo-forca/
-├── .agents/          ACF memory + generic skills + lint
+├── .agents/          ACF memory + generic skills + lint + check-private.sh (public-repo privacy check)
 ├── .claude/skills/monitor-pedidos/   local skill: F/S queue watch
 └── supabase/         (R1) config.jsonc, migrations/, seed.sql, tests/
 ```
@@ -104,6 +104,8 @@ bd-jogo-forca/
 - Decided (P-05, operator 2026-12-11): region sa-east-1; `dev` created now (`jogo-forca-dev`, linked to this repo 2026-12-11), `prod` near R2. `dev` project (development + Appium, seeded fixed words) and `prod` project; local stack for tests.
 - Word pool on `dev` (R1-03, 2026-12-12): 300 active words, 10 categories × 10 easy/10 medium/10 hard; source `supabase/words/r1-words.json`. Game tests deactivate it inside their transaction and use their own fixtures.
 - Fixed test words and accounts for the suite (S-001, `dev` only, script `supabase/dev/s001_qa_players.sql`): category `Teste QA`, `test_only` words in this order for the QA account: `BALÃO` (easy, Ã; hints 'Objeto de festa' · 'Enche-se de ar ou gás' · 'Estoura se apertar demais'), `PORTA-RETRATO` (medium, hyphen; 'Fica em cima da estante' · 'Tem moldura e vidro' · 'Guarda uma foto de família'), `PÃO DE MEL` (hard, spaces + Ã; 'Doce de padaria' · 'Coberto de chocolate' · 'Leva mel e especiarias na massa'). QA account: email/password user on `dev` (credentials only in the suite's `env.local.json`). Each run: `rpc qa_reset_player(p_total_points)` first (e.g. 99: level 2 at 100; thresholds 100 · 300 · 700 · 1500 in `public.level_config`), then play; the list restarts after every reset.
+
+- Auth rate limit for the suite (S-002, operator 2026-12-13): `dev` anonymous sign-ins **300/hour per IP** (every scenario signs in a fresh guest); local `config.jsonc` mirrors it; `prod` keeps the Supabase default.
 
 ## 10. Canonical inventory of migrations and tests
 ### 10.0 Index `[HOT]`
