@@ -37,7 +37,7 @@ Supabase database of the hangman game (`app-jogo-forca`): schema, RLS, game logi
 ```text
 bd-jogo-forca/
 ├── .agents/          ACF memory + generic skills + lint + check-private.sh (public-repo privacy check)
-├── .claude/skills/monitor-pedidos/   local skill: F/S queue watch
+├── .agents/skills/request-monitor/  ACF queue watch (§6.4 of AGENTS.md)
 └── supabase/         (R1) config.jsonc, migrations/, seed.sql, tests/
 ```
 

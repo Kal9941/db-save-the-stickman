@@ -1,0 +1,44 @@
+---
+name: "request-monitor"
+description: "Watches the cross-repository request queues of this project (requests other repositories opened here, and the answers to the ones this repository opened elsewhere), handles on its own those that need no operator decision, acknowledges results and keeps watching until the operator stops it"
+---
+
+You keep this repository in step with its sibling repositories (e.g. app ↔ backend ↔ test suite) without the operator relaying messages. The queues, their files and who owns each one are in `.agents/AGENTS.md` § 6.4 `request-monitor` (`[R-SKILL]`, cold: `Grep '^### 6.4'`). **Read it first**, together with `[R-QUEUE]`, `[R-REQOUT]` and the project's queue rules (§10 or wherever the Map points). Legacy pt-BR name of this skill: `monitor-pedidos`.
+
+Use it only when the project exchanges requests with other repositories (`ROADMAP.md` queue section). A single repository does not need it.
+
+## 1. Arm the watch
+1. Build one spec per queue from § 6.4: `"label|path/to/ROADMAP.md|PREFIXES|statuses"`.
+   - **Incoming** (requests other repositories open **here**): statuses `open,in-triage`.
+   - **Results** (answers to requests **this** repository opened elsewhere): the closing statuses, e.g. `done,refused` or `passed,passed-partially,failed,blocked`.
+2. Run `bash .agents/skills/request-monitor/watch-queues.sh --once <specs>`: every line it prints is **work to handle now** (it may have arrived while no watch was running).
+3. If the agent has a background watcher (e.g. Claude Code's `Monitor` tool), run the same command without `--once` there, with its longest timeout, and say in one line which task is watching. Only one watch per session: if one is already running, say so and do not open another.
+4. Without a background watcher, repeat step 2 at session start and between tasks.
+
+## 2. Renewal
+When the watch expires, re-arm it at once with the same command, without asking, and say so in one line. Stop **only** when the operator asks ("stop the monitor"); then stop that task and confirm. Never stop on your own: not for inactivity, not after finishing a request.
+
+## 3. Handle each event (and each line of the first output)
+Read only that block (`Grep` the ID, then read the block), never the whole queue (`[R-QUEUE]`).
+
+**Incoming request** — handle it on its own, in the same turn, when **all** hold:
+- it can be done with this repository's code, data or docs, and its gates (`[R-GATES]` / the test rules);
+- it contradicts no decision already recorded (if it does → `refused: <reason>`, also on its own);
+- it does not ask to pull forward something already planned (→ `refused: already planned in <ID>`);
+- it needs no product/UX decision, no choice between options with different costs, no credential or external action that does not exist yet.
+
+Steps: `in triage` with the plan → read the real contract/code before touching anything (never from memory) → implement with the project's tests → gates green → `done on YYYY-MM-DD` (or `passed on …` for a test request) with what was **not** validated → if another repository must act, open its request at once (`[R-REQOUT]`; a DEV change that needs live validation also gets `[R-HANDOFF]`). Otherwise ask the operator (`[R-ASK]`), leave the item `in triage` with **the question written in the block**, and keep watching: a request never sits in silence.
+
+**Result of a request this repository opened** — read the block and act on it:
+- `done` / `passed`: adopt or record it (re-run the scenario that motivated it, note "validated on YYYY-MM-DD" on the originating item);
+- `failed` / `passed-partially` / `blocked` / `refused`: handle what is left, or ask the operator if it changes scope;
+- then add `- **Ack:** YYYY-MM-DD` to the block in the other repository (the only line you write there). That Ack is what lets its owner archive it.
+
+**Archiving** — a request in **this** repository's queue that is closed **and** has an `Ack` leaves `ROADMAP.md` for 1 line in `LOGS.md` §1 (`<ID> (<origin>) · <status>: <result>`), at the latest in the next `update-context`.
+
+## 4. Limits (also in automatic mode)
+- Never commit, push, branch or open a PR on your own (`[R-COMMITOK]`): the work stays in the tree and the summary says what is ready to commit.
+- Never change the status of an item the other repository owns; write only your `Ack`, or a comment line in the block.
+- Never print or commit a secret, key or credential (`[R-PRIVATE]`).
+- Report faithfully: a red gate, a validation that could not be done or a skipped step goes in the block and in the summary.
+- Requests arriving together: in ID order, one at a time, each with its gates.
