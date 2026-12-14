@@ -1,6 +1,6 @@
 # AGENTS.md — Agent Operating Rules · bd-jogo-forca
 
-> **Updated:** 2026-12-13 · **ACF template:** v2.1.0, DEV profile (database) · **Stable anchors:** `[R-*]` = rule, `[F-*]` = flow — cite the anchor, never "item N". · **Always-check list:** §0 `[R-CHECK]`.
+> **Updated:** 2026-12-14 · **ACF template:** v2.2.0, DEV profile (database) · **Stable anchors:** `[R-*]` = rule, `[F-*]` = flow — cite the anchor, never "item N". · **Always-check list:** §0 `[R-CHECK]`.
 > **One home per fact:** rules and lessons → this file · schema, RLS, RPC contracts → `PROJECT_CONTEXT.md` · status, backlog and the `F-NNN`/`S-NNN` queues → `ROADMAP.md` · what already happened → `LOGS.md`.
 > **How to read:** hot up to `<!-- end-hot -->` (the `init-project-context` skill reads only that); the rest is cold, opened on demand through the **Map** below. Section numbering is preserved on both sides.
 > **Purpose:** the Supabase database of the hangman game — schema, RLS, game logic in Postgres RPCs, word seed. The Android app (`app-jogo-forca`) talks to it directly (no own backend), so **this repo is the security boundary**. Product decisions: `app-jogo-forca/.agents/ROADMAP.md` §8 `P0-01` (single source, never copied here).
@@ -21,6 +21,7 @@
 | `PROJECT_CONTEXT.md` §6+ | business rules in SQL, RLS matrix, RPC contracts, inventory | see that file's Map |
 | `ROADMAP.md` §5 / §6 | `F-NNN` and `S-NNN` queues with status | session start and whenever the monitor warns: `Grep "Status:\*\* open\|in triage\|in progress"` |
 | `ROADMAP.md` §8 | body of each backlog item | when picking an item from table §3 (`Grep "#### <ID> "`) |
+| §6.2–§6.3 `[R-SKILL]` | project specifics of `update-context` and `pre-commit` | when that skill runs (it opens its own subsection with `Grep '^### 6.2'` / `'^### 6.3'`) |
 | `LOGS.md` (Grep by date, `F-`/`S-`/`B-NNN`, migration) | what was applied, validated, discarded on purpose | (1) operator cites something done → check first; (2) a "validated" item breaks; (3) `update-context` before writing |
 
 ---
@@ -33,10 +34,8 @@ Operational discipline checklist, valid for **every** turn, whatever was asked.
 | Session start | read only the hot part (`[R-SKILL]` §6.1); measure the real state (`git status`, `supabase migration list`, queues) |
 | Any doubt, choice or confirmation that depends on the operator | `[R-ASK]`: always through the question tool (`AskUserQuestion`), objective options, the recommended one first with "(Recomendada)", last option free text; up to 4 per call; never ask what code, docs or disk answer. |
 | Before coding | `[R-EVID]`: evidence first (error, `EXPLAIN`, real schema), never guess; `[R-CRIT]`: assess the operator's suggestion before implementing |
-| Any schema/RLS/RPC change | `[R-SEC]` (§1.1): the client is untrusted; RLS on every table; game state and scoring only through `security definer` RPCs with `search_path` pinned; never a service-role key in the repo. **Every change is a new migration** (`[R-MIGR]`); a pgTAP test proves grant **and** denial (`[R-TEST]`). |
-| Applying to a remote project | `[R-ENV]`: `dev` only, by me, after `supabase test db` green locally; **`prod` only when the operator asks**, never on my own. |
-| Session start, and whenever `init-project-context`/`update-context` runs | `[R-REQRECEIVED]` (§10): read `ROADMAP.md` §5 (`F-NNN` from the app) and §6 (`S-NNN` from the Appium suite) — every `open` item is triaged in this session. |
-| A change alters a contract the app uses (RPC signature/return, table the app reads, error code) or the app must adopt something | `[R-DBTOAPP]` (§10): open a `B-NNN` in `app-jogo-forca/.agents/ROADMAP.md` §6 **at once, without asking**; never break a contract silently. Prefer additive changes; a breaking change needs the operator's OK (`[R-ASK]`). |
+| Reading or updating a request queue (here or in a sibling repository) | `[R-QUEUE]`: `Grep` the open statuses only (`Status:\*\* (open\|in triage\|in progress\|blocked)`), never read a whole queue; when you handle the result of a request **you** opened, add `- **Ack:** YYYY-MM-DD` to its block; a closed **and** acknowledged request in **this** repository's queue leaves `ROADMAP.md` and becomes 1 line in `LOGS.md` §1 |
+| Session start, and whenever `init-project-context`/`update-context` runs | `[R-REQRECEIVED]` (§10), `[R-QUEUE]`: `Grep` the open items of `ROADMAP.md` §5 (`F-NNN` from the app) and §6 (`S-NNN` from the Appium suite) — every `open` item is triaged in this session. |
 | Operator asks for a **checklist**/status | `[R-CHECKLIST]` (§7.1): fixed format, queues re-read on disk. |
 | Operator asks to **commit** | `[R-PUSH]`: commit **and `git push origin master`** in the same turn; only `master`, never branch/PR. No remote yet → say the push is pending. |
 | Before **every** `git commit` | `[R-PRIVATE]`: the repo is going **public** (recruiters, operator 2026-12-13) — `bash .agents/check-private.sh` must print `OK` (no tracked file matching `.gitignore`, every sensitive path class ignored, no key/token/project ref in the staged diff). A new kind of sensitive file → add it to `.gitignore` **and** to the script's path list in the same commit. Never commit the project ref/URL, keys, real user ids/emails (fixtures use `example.com` and placeholder UUIDs; real dev copies end in `.local.sql`). A secret that reached any commit is **rotated**, not just removed (history stays public). |
@@ -50,6 +49,20 @@ Operational discipline checklist, valid for **every** turn, whatever was asked.
 - **Hot × cold:** each file has the `<!-- end-hot -->` marker; a new lesson goes to the cold section of its topic; backlog item = 1 row in `ROADMAP.md` §3 + body in §8; history in `LOGS.md`.
 - New lesson = 1 line (symptom → cause → rule), dated, with `F`/`S`/item ID. A superseded rule is rewritten in place.
 - `node .agents/lint-agents.js` (called by `pre-commit`) must be green; never work around it.
+- **Profiles (ACF 2.2.0):** §0 holds the rules of every turn; the `<!-- QA -->` blocks (§0.2, §3.3–§3.6) are for test suites, the `<!-- DEV -->` blocks (§0.3, §3.7) for code that ships. This project is DEV.
+- **`LOGS.md`:** §1 = one dated line per event (validation, sign-off, closed request, fix or rule change outside the backlog); §2 = only delivered backlog items, ≤ 3 lines each; §3 = undated or pre-ACF history. Newest first; the lint checks dates, order, size and that a delivered item left the backlog table.
+
+<!-- DEV -->
+### 0.3 DEV profile — always check `[R-CHECK-DEV]`
+| When | Check |
+|---|---|
+| Any schema/RLS/RPC change | `[R-SEC]` (§1.1): the client is untrusted; RLS on every table; game state and scoring only through `security definer` RPCs with `search_path` pinned; never a service-role key in the repo. **Every change is a new migration** (`[R-MIGR]`); a pgTAP test proves grant **and** denial (`[R-TEST]`). |
+| Applying to a remote project | `[R-ENV]`: `dev` only, by me, after `supabase test db` green locally; **`prod` only when the operator asks**, never on my own. |
+| A change alters a contract the app uses (RPC signature/return, table the app reads, error code) or the app must adopt something | `[R-DBTOAPP]` (§10): open a `B-NNN` in `app-jogo-forca/.agents/ROADMAP.md` §6 **at once, without asking**; never break a contract silently. Prefer additive changes; a breaking change needs the operator's OK (`[R-ASK]`). |
+| Implementing a migration, RPC or fix | `[R-TDD]`: pgTAP test first (red), then the migration, then green; a fix carries the test that reproduces the bug |
+| Before applying to `dev` or proposing a commit | `[R-GATES]`: `supabase test db` green locally (and on `dev` after the push, `[R-ENV]`); a red gate is reported, never hidden |
+| Creating a table, policy or RPC | `[R-ARCH]` (§3.7): read the layer's lessons first; `[R-PLAN]` for an architecture change |
+<!-- /DEV -->
 
 ---
 
@@ -86,7 +99,8 @@ Operational discipline checklist, valid for **every** turn, whatever was asked.
 
 ### 1.5 Documentation sync `[R-SYNC]`
 - New/changed RPC, table or policy → `PROJECT_CONTEXT.md` §7 (RLS matrix) / §8 (RPC contract) in the same commit — the app and the suite read the contract **there**.
-- Delivered item → `[x]` in `ROADMAP.md` §2, ≤ 3 lines in `LOGS.md` §2; `F`/`S` handled → `done on YYYY-MM-DD (LOGS.md §2)`.
+- Delivered item → `[x]` in `ROADMAP.md` §2, ≤ 3 lines in `LOGS.md` §2; `F`/`S` handled → `done on YYYY-MM-DD`.
+- Closed request (`[R-QUEUE]`) → stays in the queue until the requester adds `- **Ack:** YYYY-MM-DD` (its monitor must see the closing status); then it leaves `ROADMAP.md` as 1 line in `LOGS.md` §1 (`<ID> (<origin>) · <status>: <result>`). `ROADMAP.md` §1 lists only open or unacknowledged requests.
 
 ---
 
@@ -122,23 +136,24 @@ Operational discipline checklist, valid for **every** turn, whatever was asked.
 3. **Queues on disk:** `Grep "Status:\*\* open\|in triage\|in progress"` in `ROADMAP.md` §5 (`F`) and §6 (`S`) — every `open` is triaged now; `B-NNN` I opened in `app-jogo-forca/.agents/ROADMAP.md` §6 (status belongs to the app). **Always arm `monitor-pedidos`** (invoke the skill) before the report, even with every queue empty — never skip it on my own judgment (usage cost included); only the operator can waive it.
 4. **Environment, check only:** `docker ps` (local stack up?), `supabase status`, `supabase migration list --linked` (dev in sync with the repo?).
 5. **Report:** ✅ files read · 📌 current release and what is left · 🚨 §3 titles · 📬 `F`/`S` open, `B` pending · 🗄️ local stack and dev sync. Close with *"Full context loaded and operating rules active. Ready for the next command."*
-
-### 6.2 `update-context`
-- Residues: dumps (`*.dump`, `*.sql` outside `supabase/`), `*.tmp`/`*.bak`. Stop containers only if I started them.
-- `[x]` only with `supabase test db` green and the migration applied to `dev` in the session.
-- Before closing: `supabase test db`; `node .agents/lint-agents.js`.
-
-### 6.3 `pre-commit`
-- Environment flags: none. `[R-PRIVATE]`: after `git add`, `bash .agents/check-private.sh` must print `OK` (replaces the manual secret grep).
-- Docs: lint green; `[R-README]` status; `PROJECT_CONTEXT.md` §8 in the same commit as any RPC change; no `F`/`S` `done` without its `LOGS.md` entry.
-- Message `[R-COMMIT]`. Branch policy: `master` only, push in the same turn (`[R-PUSH]`); `git add` by named file.
-- Blocking checks: docs lint green; `supabase test db` green; `bash .agents/check-private.sh` OK.
+- §6.2 and §6.3 live in the cold part: only their skill reads them.
 
 ---
 
 <!-- end-hot -->
 
 # On-demand sections (cold) — open through the Map; original numbering preserved
+
+### 6.2 `update-context` (cold: read by the skill itself)
+- Residues: dumps (`*.dump`, `*.sql` outside `supabase/`), `*.tmp`/`*.bak`. Stop containers only if I started them.
+- `[x]` only with `supabase test db` green and the migration applied to `dev` in the session.
+- Before closing: `supabase test db`; `node .agents/lint-agents.js`.
+
+### 6.3 `pre-commit` (cold: read by the skill itself)
+- Environment flags: none. `[R-PRIVATE]`: after `git add`, `bash .agents/check-private.sh` must print `OK` (replaces the manual secret grep).
+- Docs: lint green; `[R-README]` status; `PROJECT_CONTEXT.md` §8 in the same commit as any RPC change; no `F`/`S` `done` without its `LOGS.md` entry.
+- Message `[R-COMMIT]`. Branch policy: `master` only, push in the same turn (`[R-PUSH]`); `git add` by named file.
+- Blocking checks: docs lint green; `supabase test db` green; `bash .agents/check-private.sh` OK.
 
 ### 1.2.1 Measurement and diagnostic techniques `[R-DIAG]` (cold)
 - (no lessons recorded yet — 1 line per lesson: symptom → cause → rule, date, ID)
@@ -188,10 +203,10 @@ One monospaced code block, read on the spot: blocks `RELEASES` (`ROADMAP.md` §2
 
 ## 10. Queues with the app and the Appium suite
 - **Pairs (prefix = origin → receiver; the queue lives in the receiver; IDs never reused):** `F-NNN` app → db (`ROADMAP.md` §5 here) · `S-NNN` suite → db (`ROADMAP.md` §6 here, test data and seeds) · `B-NNN` db → app (`app-jogo-forca/.agents/ROADMAP.md` §6) · `Q-NNN` suite → app and `T-NNN` app → suite do not involve this repo.
-- **`[R-REQRECEIVED]`:** every `open` `F`/`S` is triaged at session start and on monitor warnings: `in triage` with the plan → implement (test first) → `done on YYYY-MM-DD (LOGS.md §2)`, or `refused: reason` when it contradicts a product decision or `[R-SEC]` (e.g. "return the word to the client"). A request needing a product decision → `[R-ASK]` and the question recorded in the block.
+- **`[R-REQRECEIVED]`:** every `open` `F`/`S` is triaged at session start and on monitor warnings: `in triage` with the plan → implement (test first) → `done on YYYY-MM-DD`, or `refused: reason` when it contradicts a product decision or `[R-SEC]` (e.g. "return the word to the client"). A request needing a product decision → `[R-ASK]` and the question recorded in the block.
 - **`[R-DBTOAPP]`:** a new or changed contract the app must adopt → `B-NNN` in the app's §6, citing the RPC and the `PROJECT_CONTEXT.md` §8 row. An `F-NNN` done that only needs the app to adopt it also gets a `B-NNN`. In other repositories I only write the items **I** open, always additive.
 - **Seeds for the suite (`S-NNN`):** test data (fixed words, test accounts) lives in `supabase/seed.sql` or a dedicated test-seed migration applied only to `dev`; never in `prod`. Fixed test words are listed in `PROJECT_CONTEXT.md` §9 — the suite reads them there.
-- **Entry format (§5/§6 here):** `- **ID:** \`F-001\`` · `- **Date / origin:**` (app item/screen, or suite scenario/`A-NNN`) · `- **Type:**` (new RPC · contract · RLS · bug · seed · performance) · `- **Request:**` · `- **Status:** open | in triage | in progress | done on YYYY-MM-DD (…) | refused: reason`. The `monitor-pedidos` skill parses these lines.
+- **Entry format (§5/§6 here):** `- **ID:** \`F-001\`` · `- **Date / origin:**` (app item/screen, or suite scenario/`A-NNN`) · `- **Type:**` (new RPC · contract · RLS · bug · seed · performance) · `- **Request:**` · `- **Status:** open | in triage | in progress | done on YYYY-MM-DD (…) | refused: reason` · `- **Ack:** YYYY-MM-DD` (by the requester, `[R-QUEUE]`). The `monitor-pedidos` skill parses these lines.
 
 ## 11. `README.md` — project status sync `[R-README]` (status)
 - The README "Project status" (`### ✅ Implemented` / `### ⬜ Pending`) is summarized from `ROADMAP.md` §1–§2 and checked before every commit; a finished item never stays in "Pending".

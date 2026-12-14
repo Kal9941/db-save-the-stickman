@@ -5,7 +5,7 @@ description: "Syncs .agents/ at the end of a session following the hot/cold patt
 
 You are a Documentation Engineer and QA Lead. Critically review this session's history and update the `.agents/` files **incrementally**, respecting the hot/cold pattern: the hot part (above `<!-- end-hot -->`, legacy `<!-- fim-quente -->`) only grows when a rule changes the action of **every** turn; everything else goes into the topic's cold section or into `LOGS.md`.
 
-This skill is generic. Project-specific rules (which counts, which README, which locks, which lint) are in `.agents/AGENTS.md` › "Project specifics for the skills" (`[R-SKILL]`) › this skill's subsection (legacy name: `atualiza-context`) — read it first, together with `[R-DOC]` and `[R-SYNC]` from the hot part.
+This skill is generic. Project-specific rules (which counts, which README, which locks, which lint) are in `.agents/AGENTS.md` › "Project specifics for the skills" (`[R-SKILL]`) › this skill's subsection (`Grep '^### 6.2'`, it lives in the cold part; legacy name: `atualiza-context`) — read it first, together with `[R-DOC]` and `[R-SYNC]` from the hot part.
 
 ## Containment guidelines (zero noise)
 - **No conversational history:** no attempts, wrong commands or step-by-step. Only the final consolidated rule/fact.
@@ -28,7 +28,9 @@ Remove what does not belong in the repository: loose dumps/snapshots (`last-fail
 | New backlog item | `ROADMAP.md` §2 (table) **+** §5 (body) | table: `\| <PRIO>-NN \| title \| 1-line summary \| §5 <ID> \|`; body: `#### <ID> · title` + the detail. ID = next one for that priority |
 | Backlog item that changed | `ROADMAP.md` §5 (body) | table only if the title/summary changed |
 | Item delivered / validated | leaves §2 and §5 → `LOGS.md` §2 | ≤ 3 lines: date, issue/PR, result, tests |
-| Sign-off (`.only` removed after "ok"), revalidation, `.skip` re-enabled | `LOGS.md` §1 | 1 line, most recent on top |
+| Sign-off (`.only` removed after "ok"), revalidation, `.skip` re-enabled, fix or rule change outside the backlog | `LOGS.md` §1 | 1 line, most recent on top |
+| Result of a request **this** repository opened, handled in the session | `- **Ack:** YYYY-MM-DD` in its block, in the other repository's queue | 1 line, nothing else changed there |
+| Request in **this** repository's queue that is closed **and** has an `Ack` (`[R-QUEUE]`) | leaves the `ROADMAP.md` queue → `LOGS.md` §1 | 1 line: `<ID> (<origin>) · <status>: <result>`; `ROADMAP.md` §1 lists only open or unacknowledged requests |
 | Current `.only`/`.skip` state | `ROADMAP.md` §1 + inventory tags | state only, no history |
 | Change to a hook, skill, agent script or test architecture | cold section of the topic in `AGENTS.md` + README (agents/architecture section) | 1 line each |
 
@@ -36,7 +38,7 @@ Remove what does not belong in the repository: loose dumps/snapshots (`last-fail
 1. `grep -n "it\.only\|context\.only"` in the files touched by **this** session — an `.only` already signed off goes; an `.only` pending "ok" stays and is mentioned in the report. Never touch `.only`/`.skip` from another session or from the operator.
 2. Own row in `ROADMAP.md` §4 (session, ISO timestamp, files, 1-line summary) covering everything this run touched.
 3. If `[R-SKILL]` defines a lock mechanism, clear this session's locks **after** step 2. Without a lock mechanism, §4 is the coordination.
-4. Run the docs lint (`npm run docs:lint` or the project's equivalent). If it fails, fix it before finishing — never leave it for the commit.
+4. Run the docs lint (`npm run docs:lint` or the project's equivalent); it also checks `LOGS.md` (dated entries, newest first, §2 ≤ 3 lines, delivered items out of the backlog table). If it fails, fix it before finishing — never leave it for the commit.
 
 ### 3.1 Session closing without a guaranteed commit
 The commit may come right after, much later or from **another** tab, and this tab will not be there to explain. Before finishing, leave in the working tree everything the committer needs, without relying on this conversation's memory:

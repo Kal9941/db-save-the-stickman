@@ -42,9 +42,10 @@ On `Monitor expired after 30m`, re-arm immediately without asking and say so in 
 **On its own** when all hold: new/changed RPC, policy, index, seed or test data that follows a decision already taken; no product/UX
 choice; no conflict with `[R-SEC]` (a request that weakens it is `refused` with the reason); no external credential/action missing.
 Steps: (1) `in triage` with the plan; (2) pgTAP test first (allowed + denied); (3) migration; (4) `supabase db reset && supabase test db`
-green; (5) push to `dev` (never `prod`); (6) `PROJECT_CONTEXT.md` §7/§8/§9 updated; (7) `done on YYYY-MM-DD (LOGS.md §2)`; (8) if the
+green; (5) push to `dev` (never `prod`); (6) `PROJECT_CONTEXT.md` §7/§8/§9 updated; (7) `done on YYYY-MM-DD`; (8) if the
 app must adopt something, open a `B-NNN` (`[R-DBTOAPP]`); for an `S-NNN`, list the fixed data in `PROJECT_CONTEXT.md` §9 so the suite
 reads it there; (9) summarize what could not be validated.
+A `B-NNN` I opened that the app closed → add `- **Ack:** YYYY-MM-DD` to its block (`[R-QUEUE]`). My closed `F`/`S` items with an `Ack` leave §5/§6 for 1 line in `LOGS.md` §1.
 **Otherwise** ask the operator (`AskUserQuestion`, recommendation first), leave the item `in triage` with the question in its block.
 
 ## 4. Limits

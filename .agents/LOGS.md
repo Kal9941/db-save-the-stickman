@@ -1,10 +1,18 @@
 # LOGS.md — Validation and Delivery Changelog · bd-jogo-forca
 
 > **Write-only:** never read at session start; look up by `Grep` of date, `F-`/`S-`/`B-NNN`, migration or RPC name. Writing rules in `AGENTS.md` §0.1 `[R-DOC]` and §6.2.
+> **What goes where:** §1 = one line per event (validation, sign-off, revalidation, closed request, fix or rule change outside the backlog) · §2 = only delivered **backlog items** (≤ 3 lines; detail stays in the PR/commit) · §3 = undated or pre-ACF history. Every §1/§2 entry starts with `- YYYY-MM-DD`, newest first; lines ≤ 600 characters (the lint checks all of it).
 
 ## 1. Validations and increments
 > One line per event, most recent first: `- <YYYY-MM-DD> (<session>) · <file/identifiers> · request · result`.
+- 2026-12-13 (session) · `S-002` (suite) · — · done: `dev` anonymous sign-ins 300/hour; suite acknowledged 2026-12-13. Archived 2026-12-14.
+- 2026-12-13 (session) · `F-005`, `F-006`, `F-007` (app) · — · done: `set_nickname`, `start_daily`/`daily_status`, `get_ranking` (`JF011`–`JF016`); app adopted in `B-006`. Archived 2026-12-14.
+- 2026-12-13 (session) · `F-004` (app) · — · done: `has_open_game`; operator enabled Google + manual linking on `dev`. Archived 2026-12-14.
 - 2026-12-13 (suite) · `appium-jogo-forca` · S-002 · 300/hour anonymous limit confirmed: the 4 scenarios that hit 30/hour re-ran green (`A-001` closed).
+- 2026-12-12 (session) · `S-001` (suite) · — · done: QA account + 3 fixed words + `qa_reset_player`; suite acknowledged 2026-12-12. Archived 2026-12-14.
+- 2026-12-12 (session) · `F-003` (app) · — · done: operator enabled anonymous sign-ins on `dev`; app told in `B-003`. Archived 2026-12-14.
+- 2026-12-12 (session) · `F-002` (app) · — · done: `profiles.words_solved` + `wordsSolved`; app told in `B-004`. Archived 2026-12-14.
+- 2026-12-11 (session) · `F-001` (app) · — · done: game RPCs delivered as R1-04 + `get_game`; app adopted in `B-002`. Archived from `ROADMAP.md` §5 on 2026-12-14 (`[R-QUEUE]`).
 - 2026-12-11 (session) · `tests/rls.test.sql`, `tests/schema.test.sql` · R1-02 · remote `test db` failed (`plan(integer) does not exist`): CLI runs as `cli_login_postgres` without USAGE on `extensions`; tests now `set local role postgres` + pin `search_path` (and `reset role` → `set local role postgres`). 43/43 local and `dev`.
 - 2026-12-11 (session) · `app-jogo-forca` ROADMAP §6 · B-002 · opened: R1-04 game RPC contract (`[R-DBTOAPP]`); F-001 done.
 - 2026-12-11 (session) · `20261212021800_game_rpcs.sql`, `tests/game_*.test.sql` · R1-04 · TDD per task (start → guess → hint → get_game), 130/130 local; pushed to `dev`, 130/130 remote.
@@ -17,12 +25,12 @@
 - 2026-12-11 (setup) · `.agents/`, `.claude/skills/monitor-pedidos` · — · ACF 2.1.0 installed (DEV profile, database), with the rules of `app-jogo-forca` and queues `F-NNN` (app → db, §5) and `S-NNN` (suite → db, §6); outgoing `B-NNN` to the app. Stack: Supabase CLI + pgTAP.
 
 ## 2. Executive Delivery Log (most recent first)
-
+> A delivered item becomes ≤ 3 lines here (date, commit, result, what it covers).
 - 2026-12-13 · `9ba1604` · **S-002 anonymous rate limit + public-repo privacy** · operator set `dev` anonymous sign-ins to 300/hour (suite runs hit 30/hour); local config mirrors it. `.gitignore` widened and `.agents/check-private.sh` + `[R-PRIVATE]` added before making the repo public.
-- 2026-12-13 · `2078990` · **R2 db: F-005 nickname · F-006 word of the day · F-007 rankings · F-004 db side** · `20261213233145_r2_nickname.sql`, `20261213233540_r2_daily.sql`, `20261213233906_r2_rankings.sql` on `dev` (plan approved by the operator; CLI `--yes`): `set_nickname`, `start_daily`, `daily_status`, `get_ranking`, `games.kind`, `has_open_game`, errors `JF011`–`JF016`; pgTAP 217/217 local and `dev` (final review: + `20261213234454_r2_daily_unavailable.sql`, `daily_status` `unavailable` when the medium pool is empty, Q-02); app told in `B-006`. F-004: operator enabled Google + manual linking on `dev` (confirmed); `/auth/v1/settings` shows `google: true`.
+- 2026-12-13 · `2078990` · **R2 db: F-005 nickname · F-006 word of the day · F-007 rankings · F-004 db side** · `20261213233145_r2_nickname.sql`, `20261213233540_r2_daily.sql`, `20261213233906_r2_rankings.sql` on `dev` (plan approved by the operator; CLI `--yes`): `set_nickname`, `start_daily`, `daily_status`, `get_ranking`, `games.kind`, `has_open_game`, errors `JF011`–`JF016`; pgTAP 217/217 local and `dev`; app told in `B-006`.
+  - Final review: + `20261213234454_r2_daily_unavailable.sql` (`daily_status` `unavailable` when the medium pool is empty, Q-02). F-004: operator enabled Google + manual linking on `dev` (confirmed); `/auth/v1/settings` shows `google: true`.
 - 2026-12-12 · `e57d61b` · **S-001 QA players** · `20261212115304_qa_players.sql` on `dev` (operator's OK): `words.test_only`, `private.test_players` allow-list (empty in migrations), `pick_word` list path, `qa_reset_player`; dev-only script listed the operator's QA account with 3 fixed words; pgTAP 155/155 local and `dev`; data in `PROJECT_CONTEXT.md` §9.
 - 2026-12-12 · `adee387` · **R1-03 word seed** · `20261212101922_r1_words.sql` on `dev` (operator's OK): 300 pt-BR words (10 categories × 10/10/10), each evaluated blind by its own `claude -p` session, 4 replaced after 2 rewrites; review `docs/words/2026-12-12-r1-word-review.md`; pgTAP 139/139 local and `dev`; app told in `B-005`.
-> A delivered item becomes ≤ 3 lines here (date, commit, result, what it covers).
 - 2026-12-12 · `adee387` · **F-002 solved-words count** · `20261212025644_words_solved.sql` on `dev` (operator's OK): `profiles.words_solved` backfilled from won games, +1 per win in `private.finish_game`, `wordsSolved` in `profile`; pgTAP 132/132 local and `dev`; app told in `B-004`.
 - 2026-12-12 · `adee387` · **R1-01 project setup / F-003** · operator enabled anonymous sign-ins on `jogo-forca-dev` (dashboard); checked `/auth/v1/settings` → `anonymous_users: true`; app told in `B-003`.
 - 2026-12-11 · `adee387` · **R1-04 game RPCs / F-001** · `20261212021800_game_rpcs.sql` on `dev` (operator's OK): `start_or_resume_game`, `guess_letter`, `use_hint`, `get_game` (`jsonb`, `private` helpers, errors `JF001`–`JF008`, 250 ms per-game interval); pgTAP 130/130 local and `dev`. Design + plan in `docs/superpowers/`; final review: no critical, `get_game` added (operator), 6 minors deferred.
