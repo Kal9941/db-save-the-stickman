@@ -1,11 +1,23 @@
 ---
 name: "request-monitor"
-description: "Watches the cross-repository request queues of this project (requests other repositories opened here, and the answers to the ones this repository opened elsewhere), handles on its own those that need no operator decision, acknowledges results and keeps watching until the operator stops it"
+description: "Watches the cross-repository request queues of this project (requests other repositories opened here, and the answers to the ones this repository opened elsewhere), handles on its own those that need no operator decision, acknowledges results and keeps watching until the operator stops it (queues in English or pt-BR)"
 ---
 
 You keep this repository in step with its sibling repositories (e.g. app ↔ backend ↔ test suite) without the operator relaying messages. The queues, their files and who owns each one are in `.agents/AGENTS.md` § 6.4 `request-monitor` (`[R-SKILL]`, cold: `Grep '^### 6.4'`). **Read it first**, together with `[R-QUEUE]`, `[R-REQOUT]` and the project's queue rules (§10 or wherever the Map points). Legacy pt-BR name of this skill: `monitor-pedidos`.
 
 Use it only when the project exchanges requests with other repositories (`ROADMAP.md` queue section). A single repository does not need it.
+
+## Queues written in Portuguese (legacy pt-BR ACF)
+The watcher reads both languages; specs always list the **English** statuses. When the project's memory is in pt-BR, write in the queue in Portuguese and read this table as equivalent:
+
+| English | pt-BR |
+|---|---|
+| `- **Status:**` | `- **Situação:**` |
+| `open` · `in triage` · `in progress` | `aberto` · `em triagem` · `em andamento` |
+| `done on YYYY-MM-DD` · `refused: <reason>` | `concluído em YYYY-MM-DD` (or `feito em`) · `recusado: <motivo>` |
+| `passed` · `passed partially` · `failed` · `blocked` | `passou` · `passou parcialmente` · `falhou` · `bloqueado` |
+| `- **Ack:** YYYY-MM-DD` | `- **Ack:** YYYY-MM-DD` (same) |
+| `[R-QUEUE]`, `[R-REQOUT]`, `[R-ASK]`, `[R-COMMITOK]`, `[R-PRIVATE]` | same anchors |
 
 ## 1. Arm the watch
 1. Build one spec per queue from § 6.4: `"label|path/to/ROADMAP.md|PREFIXES|statuses"`.
