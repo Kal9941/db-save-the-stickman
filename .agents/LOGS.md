@@ -5,6 +5,7 @@
 
 ## 1. Validations and increments
 > One line per event, most recent first: `- <YYYY-MM-DD> (<session>) · <file/identifiers> · request · result`.
+- 2026-12-14 (session) · `F-008` (app) · — · done: offline practice pack `supabase/words/practice-words.json` (`version` 1, 150 words); app adopted it in 0.4.0.2 (`B-007`) and acknowledged 2026-12-14. Archived 2026-12-14.
 - 2026-12-14 (session) · `app-jogo-forca` ROADMAP §6 · B-007 · done by the app (pack copied to its assets, `version` 1, disjoint check 150 vs 300, `PracticePackAssetTest`, app 0.4.0.2); Ack written.
 - 2026-12-14 (session) · `app-jogo-forca` ROADMAP §6 · B-007 · opened: offline practice pack `supabase/words/practice-words.json` (`version` 1) for the app's R3-01 (`[R-DBTOAPP]`); F-008 done.
 - 2026-12-13 (session) · `S-002` (suite) · — · done: `dev` anonymous sign-ins 300/hour; suite acknowledged 2026-12-13. Archived 2026-12-14.
@@ -28,7 +29,7 @@
 
 ## 2. Executive Delivery Log (most recent first)
 > A delivered item becomes ≤ 3 lines here (date, commit, result, what it covers).
-- 2026-12-14 · (uncommitted) · **F-008 offline practice pack** · `supabase/words/practice-words.json` (`version` 1): 150 pt-BR words, 10 R1 categories × 5/5/5, no migration; disjoint from the online pool and the QA words (`validate.js --exclude`, both ways). Blind check with Haiku in batches of 10 (operator: pilot of 20, then the rest): 150/150 passed after 2 rewrite rounds, 6 words replaced; ~100 calls. `validate.js`/`evaluate.js` gained `--per-difficulty`, `--exclude`, `--model`, `--batch`, `--limit`; `node:test` 27/27. App told in `B-007`.
+- 2026-12-14 · `3cddda0` · **F-008 offline practice pack** · `supabase/words/practice-words.json` (`version` 1): 150 pt-BR words, 10 R1 categories × 5/5/5, no migration; disjoint from the online pool and the QA words (`validate.js --exclude`, both ways). Blind check with Haiku in batches of 10 (operator: pilot of 20, then the rest): 150/150 passed after 2 rewrite rounds, 6 words replaced; ~100 calls. `validate.js`/`evaluate.js` gained `--per-difficulty`, `--exclude`, `--model`, `--batch`, `--limit`; `node:test` 27/27. App told in `B-007`.
 - 2026-12-13 · `9ba1604` · **S-002 anonymous rate limit + public-repo privacy** · operator set `dev` anonymous sign-ins to 300/hour (suite runs hit 30/hour); local config mirrors it. `.gitignore` widened and `.agents/check-private.sh` + `[R-PRIVATE]` added before making the repo public.
 - 2026-12-13 · `2078990` · **R2 db: F-005 nickname · F-006 word of the day · F-007 rankings · F-004 db side** · `20261213233145_r2_nickname.sql`, `20261213233540_r2_daily.sql`, `20261213233906_r2_rankings.sql` on `dev` (plan approved by the operator; CLI `--yes`): `set_nickname`, `start_daily`, `daily_status`, `get_ranking`, `games.kind`, `has_open_game`, errors `JF011`–`JF016`; pgTAP 217/217 local and `dev`; app told in `B-006`.
   - Final review: + `20261213234454_r2_daily_unavailable.sql` (`daily_status` `unavailable` when the medium pool is empty, Q-02). F-004: operator enabled Google + manual linking on `dev` (confirmed); `/auth/v1/settings` shows `google: true`.
