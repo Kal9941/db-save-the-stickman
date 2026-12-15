@@ -24,7 +24,7 @@ Supabase database of the hangman game (`app-jogo-forca`): schema, RLS, game logi
 | Migrations | 9 | `supabase/migrations` | R1-02 core schema · R1-04 game RPCs · F-002 words_solved · R1-03 words · S-001 QA players · R2 nickname · R2 daily · R2 rankings · R2 daily unavailable — applied locally and on `dev` |
 | pgTAP assertions | 217 | `supabase/tests` | `schema` 32 · `rls` 21 · `game_start` 17 · `game_guess` 35 · `game_hint` 17 · `game_get` 10 · `words` 7 · `qa_players` 16 · `nickname` 18 · `daily` 29 · `ranking` 15 — green locally and on `dev` (2026-12-13) |
 | **Total tests** | **217** | | |
-| Word tooling (`node:test`) | 23 | `supabase/words/lib.test.js` | `node --test supabase/words/lib.test.js` (a directory argument fails on Node 26) |
+| Word tooling (`node:test`) | 27 | `supabase/words/lib.test.js` | `node --test supabase/words/lib.test.js` (a directory argument fails on Node 26) |
 
 ---
 
@@ -119,6 +119,7 @@ bd-jogo-forca/
 | `migrations/20261212115304_qa_players.sql` · `tests/qa_players.test.sql` · `dev/s001_qa_players.sql` | migration · pgTAP · dev-only data | `words.test_only`, `private.test_players` allow-list (empty in migrations), `pick_word` list path, `qa_reset_player` | `S-001` |
 | `migrations/20261212101922_r1_words.sql` · `tests/words.test.sql` | migration · pgTAP | 300 words, 10 per category × difficulty, hints never contain their word | `R1-03` |
 | `words/` (`lib.js`, `validate.js`, `build-migration.js`, `evaluate.js`, `r1-words.json`, `r1-evaluation*.json`) | tooling · data | pool validation, blind hint evaluation (one `claude -p` session per word), migration generator; review in `docs/words/2026-12-12-r1-word-review.md` | `R1-03` |
+| `words/practice-words.json` · `words/practice-evaluation.json` | data (no migration) | offline practice pack `{version, words}`: 150 words, 10 categories × 5/5/5, disjoint from the online pool (D-24); bundled by the app, never in `dev`/`prod` tables | `F-008` |
 | `tests/game_start.test.sql` | pgTAP (17) | start/resume, state keys, no leak, difficulty draw, word pick, `JF008` | R1-04 |
 | `tests/game_guess.test.sql` | pgTAP (35) | guesses, accents, separators, score, level, `JF001`–`JF005`/`JF007`, live rules | R1-04 |
 | `tests/game_hint.test.sql` | pgTAP (17) | hint order, L4 limit, cost, `JF006`/`JF007` | R1-04 |

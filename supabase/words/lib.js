@@ -5,10 +5,12 @@
 const CATEGORIES = ['Animais', 'Frutas', 'Comidas', 'Profissões', 'Objetos da casa', 'Esportes', 'Países',
   'Corpo humano', 'Natureza', 'Instrumentos musicais'];
 const DIFFICULTIES = ['easy', 'medium', 'hard'];
-const PER_DIFFICULTY = 10;
+const DEFAULT_PER_DIFFICULTY = 10;
 const MAX_HINT = 60;
 // Inserted by the R1-04 pgTAP tests; a seeded duplicate would break them.
 const RESERVED = ['AÇAÍ', 'PÉ-DE-MOLEQUE', 'JABUTICABA'];
+// test_only words of the dev QA players (S-001, supabase/dev/s001_qa_players.sql): never in a seed or the practice pack.
+const QA_WORDS = ['BALÃO', 'PORTA-RETRATO', 'PÃO DE MEL'];
 // Same character set and map as words_word_format / words.normalized in the R1-02 migration.
 const WORD_FORMAT = /^[A-ZÁÀÂÃÄÉÈÊËÍÌÎÏÓÒÔÕÖÚÙÛÜÇÑ]+([ -][A-ZÁÀÂÃÄÉÈÊËÍÌÎÏÓÒÔÕÖÚÙÛÜÇÑ]+)*$/;
 const FROM = 'ÁÀÂÃÄÉÈÊËÍÌÎÏÓÒÔÕÖÚÙÛÜÇÑ';
@@ -36,7 +38,11 @@ function rootsOf(word) {
     .map((p) => p.slice(0, Math.max(4, p.length - 3)));
 }
 
-function validateWords(list) {
+// opts.perDifficulty: words per category and difficulty (10 online pool, 5 practice pack, F-008).
+// opts.exclude: words of another pool this one must not share (accents ignored), e.g. online x practice pack (D-24).
+function validateWords(list, opts = {}) {
+  const PER_DIFFICULTY = opts.perDifficulty || DEFAULT_PER_DIFFICULTY;
+  const excluded = new Set((opts.exclude || []).map(normalize));
   const errors = [];
   const seen = new Map();
 
@@ -61,6 +67,8 @@ function validateWords(list) {
     }
     if (RESERVED.includes(e.word)) errors.push(`${at}: reserved for the pgTAP fixtures`);
     const key = normalize(e.word);
+    if (QA_WORDS.some((w) => normalize(w) === key)) errors.push(`${at}: dev QA word (S-001)`);
+    if (excluded.has(key)) errors.push(`${at}: in the excluded pool`);
     if (seen.has(key)) errors.push(`${at}: duplicate of #${seen.get(key)}`);
     else seen.set(key, i);
 
@@ -139,5 +147,5 @@ function buildMigrationSql(list) {
   ].join('\n');
 }
 
-module.exports = { CATEGORIES, DIFFICULTIES, RESERVED, extractJson, normalize, patternOf, sameWord, validateWords, scoreVerdict,
+module.exports = { CATEGORIES, DIFFICULTIES, RESERVED, QA_WORDS, extractJson, normalize, patternOf, sameWord, validateWords, scoreVerdict,
   buildMigrationSql };

@@ -174,3 +174,30 @@ test('extractJson reads a bare or fenced JSON object and rejects prose', () => {
   assert.equal(lib.extractJson('não sei'), null);
   assert.equal(lib.extractJson('{quebrado'), null);
 });
+
+// F-008 practice pack: 5 per difficulty, disjoint from the online pool and the QA words
+function validPack() {
+  return validPool().filter((e, i) => i % 10 < 5);
+}
+
+test('validateWords accepts a 150-word pack with perDifficulty 5', () => {
+  assert.deepEqual(lib.validateWords(validPack(), { perDifficulty: 5 }), []);
+});
+
+test('validateWords rejects a 150-word pack at the default 10 per difficulty', () => {
+  assert.ok(lib.validateWords(validPack()).some((e) => /expected 10/.test(e)));
+});
+
+test('validateWords rejects a word of the excluded pool, ignoring accents', () => {
+  const list = validPack();
+  list[0] = { ...list[0], word: 'LIMAO', hints: ['Fruta azeda', 'Verde por fora', 'Vira suco com açúcar'] };
+  const errors = lib.validateWords(list, { perDifficulty: 5, exclude: ['LIMÃO'] });
+  assert.equal(errors.length, 1, JSON.stringify(errors));
+  assert.match(errors[0], /excluded pool/i);
+});
+
+test('validateWords rejects a dev QA word in any pool', () => {
+  const list = validPool();
+  list[0] = { ...list[0], word: 'BALÃO', hints: ['Objeto de festa', 'Enche-se de ar', 'Estoura se apertar'] };
+  oneError(list, /QA/);
+});

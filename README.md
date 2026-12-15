@@ -19,6 +19,7 @@
 | Score and levels | points by difficulty, hint cost, level mix for word picking, `words_solved` counter | `game_guess`, `game_start` |
 | Rate limit | minimum interval per game (`game_rules.min_action_interval_ms`, 250 ms) → `JF007` | `game_guess` |
 | Word seed | 300 pt-BR words, 10 categories × 10 easy/10 medium/10 hard, each word's hints evaluated blind by an independent AI session | `words.test.sql` (7 assertions), `docs/words/2026-12-12-r1-word-review.md` |
+| Offline practice pack | 150 more words (10 categories × 5/5/5) bundled in the app, never sharing a word with the online pool; hints evaluated blind in batches | `supabase/words/practice-words.json`, `validate.js --exclude` |
 
 ## 🔍 Code Tour
 | Path | What it holds |
@@ -44,7 +45,7 @@ The Android app (`app-jogo-forca`) calls PostgREST RPCs with the user's JWT (ano
 | `game_get.test.sql` | 10 | read-only recovery of a game state |
 | `words.test.sql` | 7 | the seeded pool: counts, format, hints never contain their word |
 | `qa_players.test.sql` | 16 | QA allow-list: fixed word order, `qa_reset_player`, test-only words never reach normal players |
-| `supabase/words/lib.test.js` | 23 | pool validation, evaluator scoring, SQL generation |
+| `supabase/words/lib.test.js` | 27 | pool validation, evaluator scoring, SQL generation |
 
 ## ⚙️ Getting Started
 Requires Docker and Node.
@@ -75,11 +76,11 @@ Skills: `init-project-context`, `update-context`, `pre-commit`, `request-monitor
 
 * [x] **R1 — Core:** project setup (local stack, `dev` project, guest sign-ins), core schema + RLS, game RPCs, solved-words count, 300-word seed.
 * [ ] **R2 — Launch:** Google login + guest linking (db side), nickname, word of the day and rankings done; account deletion pending.
-* [ ] **R3 — Offline practice:** nothing in the database (the offline pack ships with the app).
+* [x] **R3 — Offline practice:** the 150-word practice pack (`supabase/words/practice-words.json`) the app bundles; nothing in the database.
 * [ ] **R4 — Engagement:** streak, weekly ranking.
 
 ### ✅ Implemented
-R1-01 project setup · R1-02 core schema + RLS · R1-04 game RPCs · F-002 solved-words count · R1-03 word seed · R2-02 nickname · R2-03 word of the day · R2-04 rankings · R2-01 Google login (db side).
+R1-01 project setup · R1-02 core schema + RLS · R1-04 game RPCs · F-002 solved-words count · R1-03 word seed · R2-02 nickname · R2-03 word of the day · R2-04 rankings · R2-01 Google login (db side) · F-008 offline practice pack.
 
 ### ⬜ Pending
 R2-05 account deletion · R4 items above.
