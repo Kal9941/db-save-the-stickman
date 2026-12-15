@@ -21,9 +21,9 @@ Supabase database of the hangman game (`app-jogo-forca`): schema, RLS, game logi
 
 | Area | Qty | Scope | Notes |
 |---|---|---|---|
-| Migrations | 9 | `supabase/migrations` | R1-02 core schema · R1-04 game RPCs · F-002 words_solved · R1-03 words · S-001 QA players · R2 nickname · R2 daily · R2 rankings · R2 daily unavailable — applied locally and on `dev` |
-| pgTAP assertions | 217 | `supabase/tests` | `schema` 32 · `rls` 21 · `game_start` 17 · `game_guess` 35 · `game_hint` 17 · `game_get` 10 · `words` 7 · `qa_players` 16 · `nickname` 18 · `daily` 29 · `ranking` 15 — green locally and on `dev` (2026-12-13) |
-| **Total tests** | **217** | | |
+| Migrations | 10 | `supabase/migrations` | R1-02 core schema · R1-04 game RPCs · F-002 words_solved · R1-03 words · S-001 QA players · R2 nickname · R2 daily · R2 rankings · R2 daily unavailable · R4 streak + weekly — applied locally and on `dev` |
+| pgTAP assertions | 247 | `supabase/tests` | `schema` 32 · `rls` 21 · `game_start` 17 · `game_guess` 35 · `game_hint` 17 · `game_get` 10 · `words` 7 · `qa_players` 16 · `nickname` 18 · `daily` 29 · `ranking` 15 · `streak` 30 — green locally and on `dev` (2026-12-14) |
+| **Total tests** | **247** | | |
 | Word tooling (`node:test`) | 27 | `supabase/words/lib.test.js` | `node --test supabase/words/lib.test.js` (a directory argument fails on Node 26) |
 
 ---
@@ -67,14 +67,15 @@ bd-jogo-forca/
 - D-18 / D-20: one open game **per kind** (`games_one_in_progress_per_kind` on `(user_id, kind)`); one daily game per player and BRT day (`games_one_daily_per_day`).
 - D-20 word of the day: chosen lazily by the first `start_daily`/`daily_status` of a BRT date (`private.brt_today()`), random active non-test medium word never used as daily; stored in `daily_words` and excluded from every normal draw path (operator 2026-12-13). Daily total = normal total × `daily_multiplier`, counts for points, level, `words_solved`. Day turn is lazy: `guess_letter`/`use_hint` on a past day's open daily game → `JF011`; `start_daily`/`daily_status`/`get_game` store it as lost, 0 pts (`private.expire_stale_daily`).
 - D-23 nickname: trimmed, `^[A-Za-z0-9._]{3,16}$`, unique on `lower(nickname)`, refused when the normalized form (lowercase, no accents, no `.`/`_`) contains a `private.blocked_terms` term; non-anonymous callers only (`auth.users.is_anonymous` via `private.is_anonymous`).
-- D-22/D-35 rankings: only players with a nickname are listed and counted; daily = today's won daily games by errors → hints → finish time; overall = points desc → words solved desc → account age.
+- D-22/D-35 rankings: only players with a nickname are listed and counted; daily = today's won daily games by errors → hints → finish time; overall = points desc → words solved desc → account age; weekly (F-009) = points of games finished since Monday 00:00 BRT (`private.brt_week_start`, all kinds) desc → words solved in the week desc → account age.
+- F-009 streak: consecutive BRT days with the daily game won; each finished daily game stores a snapshot `games.streak_days`/`streak_bonus` (yesterday's won snapshot + 1, a loss or expiry = 0); bonus from `streak_milestones` (3/7/15/30) then `game_rules.streak_repeat_bonus` every `streak_repeat_days` (60, 90…), added to `points` after the ×2; current streak = today's finished game, else yesterday's won one (`private.current_streak`).
 - F-004: `profiles.has_open_game` = a normal game is in progress (set by `start_or_resume_game`, cleared by `finish_game`/`qa_reset_player`).
 - D-19: `handle_new_user` trigger creates a profile for every auth user, anonymous included.
 
 ## 7. RLS matrix
 | Table | anon | authenticated (guest) | authenticated (Google) | Notes |
 |---|---|---|---|---|
-| `difficulty_points`, `game_rules`, `level_config`, `categories` | select | select | select | no writes by clients |
+| `difficulty_points`, `game_rules`, `level_config`, `categories`, `streak_milestones` | select | select | select | no writes by clients |
 | `profiles` | — | select own row | select own row | written only by trigger/RPCs; `words_solved` (F-002), `nickname` (F-005), `has_open_game` (F-004) included |
 | `daily_words` | — | — | — | RLS on, no grant (F-006) |
 | `words` | — | — | — | no grant, no policy (approach A) |
@@ -92,11 +93,11 @@ bd-jogo-forca/
 | `get_game(p_game_id bigint)` | not rate limited; first stores the caller's stale daily games as lost → `GameState`; finished adds `profile` · `JF001`, `JF002` | R1-04 (lost-response recovery) · `F-006` |
 | `set_nickname(p_nickname text)` | non-anonymous → `{totalPoints, level, wordsSolved, nickname}` · `JF001`, `JF012` format, `JF013` taken, `JF014` not allowed, `JF015` guest | `F-005` |
 | `start_daily()` | non-anonymous; today's daily game: resumes the open one, returns the finished one, or creates it → `GameState` (`kind` = `daily`) + `resumed` · `JF001`, `JF008`, `JF015` | `F-006` |
-| `daily_status()` | non-anonymous → `{state: available\|unavailable\|in_progress\|done, gameId, errorsLeft, won, points, position, word}` (`unavailable` = no daily word today and none left in the pool; `word`, `won`, `points`, `position` only when `done`; `position` null without nickname or when lost) · `JF001`, `JF015` | `F-006` |
-| `get_ranking(p_kind text, p_limit integer default 50)` | non-anonymous; `p_kind` `daily`/`overall`, `p_limit` 1–100 → `{rows, me}`; daily row `{position, nickname, errors, hints, finishedAt}`, overall row `{position, nickname, totalPoints}`; `me` same shape, `position` null when not ranked, `nickname` null without one · `JF001`, `JF015`, `JF016` | `F-007` |
+| `daily_status()` | non-anonymous → `{state: available\|unavailable\|in_progress\|done, gameId, errorsLeft, won, points, position, word, streak, nextMilestone, nextBonus}` (`unavailable` = no daily word today and none left in the pool; `word`, `won`, `points`, `position` only when `done`; `position` null without nickname or when lost; `streak` = current streak, `nextMilestone`/`nextBonus` = first milestone at or above `streak + 1`) · `JF001`, `JF015` | `F-006` · `F-009` |
+| `get_ranking(p_kind text, p_limit integer default 50)` | non-anonymous; `p_kind` `daily`/`overall`/`weekly`, `p_limit` 1–100 → `{rows, me}`; daily row `{position, nickname, errors, hints, finishedAt}`, overall and weekly row `{position, nickname, totalPoints}` (weekly = points this week); `me` same shape, `position` null when not ranked, `nickname` null without one · `JF001`, `JF015`, `JF016` | `F-007` · `F-009` |
 | `qa_reset_player(p_total_points integer)` | QA accounts only (`private.test_players`): sets own `total_points` (level follows), `words_solved` 0, deletes own games so the word list restarts → `{totalPoints, level, wordsSolved}` · `JF001`, `JF009`, `JF010` | S-001 |
 
-- **`GameState` (jsonb):** `gameId` · `kind` (`normal`/`daily`, F-006) · `status` (`in_progress`/`won`/`lost`) · `masked` (`_` per hidden letter, accented letters when revealed, space/hyphen always shown) · `category` · `difficulty` · `errorsLeft` · `maxErrors` · `guessedLetters` (`[{letter, hit}]` in guess order) · `hintsShown` (texts in order) · `hintsAvailable` · `hintCost`; finished only: `word`, `breakdown {base, errorBonus, hintPenalty, total}` (+ `dailyMultiplier` on daily games; `total` already multiplied); `profile {totalPoints, level, leveledUp, wordsSolved}` from the finishing call and from `get_game` (`wordsSolved` = won games, F-002).
+- **`GameState` (jsonb):** `gameId` · `kind` (`normal`/`daily`, F-006) · `status` (`in_progress`/`won`/`lost`) · `masked` (`_` per hidden letter, accented letters when revealed, space/hyphen always shown) · `category` · `difficulty` · `errorsLeft` · `maxErrors` · `guessedLetters` (`[{letter, hit}]` in guess order) · `hintsShown` (texts in order) · `hintsAvailable` · `hintCost`; finished only: `word`, `breakdown {base, errorBonus, hintPenalty, total}` (+ `dailyMultiplier`, `streakDays`, `streakBonus` on daily games, F-009; `total` = multiplied total + `streakBonus`); `profile {totalPoints, level, leveledUp, wordsSolved}` from the finishing call and from `get_game` (`wordsSolved` = won games, F-002).
 - **Errors** (SQLSTATE in PostgREST `code`, HTTP 400; map the code, never the message): `JF001` not authenticated · `JF002` game not found or not the caller's · `JF003` game finished · `JF004` invalid letter · `JF005` letter already tried · `JF006` no hint left · `JF007` too fast · `JF008` no word available · `JF009` not a test player · `JF010` invalid points · `JF011` daily game expired · `JF012` nickname invalid · `JF013` nickname taken · `JF014` nickname not allowed · `JF015` login required (guest) · `JF016` invalid ranking argument.
 - Design: `docs/superpowers/specs/2026-12-11-r1-04-game-rpcs-design.md` · R2: `docs/superpowers/specs/2026-12-13-r2-db-design.md`.
 
@@ -127,6 +128,7 @@ bd-jogo-forca/
 | `migrations/20261213233145_r2_nickname.sql` · `tests/nickname.test.sql` (18) | migration · pgTAP | `profiles.nickname`/`has_open_game`, `private.blocked_terms`, `is_anonymous`, `set_nickname` | `F-005` · `F-004` |
 | `migrations/20261213233540_r2_daily.sql` · `20261213234454_r2_daily_unavailable.sql` · `tests/daily.test.sql` (29) | migration · pgTAP | `games.kind`/`daily_date`, per-kind open game, `daily_words`, ×2, lazy day turn, `start_daily`, `daily_status` (+ `unavailable` when the pool is empty) | `F-006` |
 | `migrations/20261213233906_r2_rankings.sql` · `tests/ranking.test.sql` (15) | migration · pgTAP | `get_ranking` daily/overall, nickname-only positions | `F-007` |
+| `migrations/20261215020317_r4_streak_weekly.sql` · `tests/streak.test.sql` (30) | migration · pgTAP | `streak_milestones`, `games.streak_days`/`streak_bonus` snapshot, bonus after ×2, `daily_status` streak keys, `get_ranking('weekly')` | `F-009` |
 
 ### 10.1 Migrations
 | # | File | What it does |
@@ -140,3 +142,4 @@ bd-jogo-forca/
 | 7 | `20261213233540_r2_daily.sql` | F-006 word of the day (applied locally and on `dev`, 2026-12-13) |
 | 8 | `20261213233906_r2_rankings.sql` | F-007 rankings (applied locally and on `dev`, 2026-12-13) |
 | 9 | `20261213234454_r2_daily_unavailable.sql` | F-006 follow-up: `daily_status` `unavailable` when no medium word is left (final review; applied locally and on `dev`, 2026-12-13) |
+| 10 | `20261215020317_r4_streak_weekly.sql` | F-009 streak + milestone bonus + weekly ranking (applied locally and on `dev`, 2026-12-14) |

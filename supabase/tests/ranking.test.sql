@@ -61,7 +61,7 @@ select pg_temp.as_user(8);
 set local role authenticated;
 select throws_ok($$ select public.get_ranking('daily') $$, 'JF015', null, 'rank_anon: guests cannot read rankings');
 select pg_temp.as_user(1);
-select throws_ok($$ select public.get_ranking('weekly') $$, 'JF016', null, 'rank_bad_args: unknown kind');
+select throws_ok($$ select public.get_ranking('monthly') $$, 'JF016', null, 'rank_bad_args: unknown kind');
 select throws_ok($$ select public.get_ranking('daily', 0) $$, 'JF016', null, 'rank_bad_args: limit 0');
 select throws_ok($$ select public.get_ranking('daily', 101) $$, 'JF016', null, 'rank_bad_args: limit 101');
 

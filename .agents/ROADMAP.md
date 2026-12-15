@@ -3,9 +3,9 @@
 > **Updated:** 2026-12-14 · **How to read:** hot up to `<!-- end-hot -->` — §1 status, §3 backlog table, §4 open decisions. Cold: §2 release plan, §5 `F-NNN` queue (from the app), §6 `S-NNN` queue (from the Appium suite), §8 item bodies. History: `LOGS.md`.
 
 ## 1. Status
-- **Current release:** R1 and the R2 db side are done on `dev` (R1 2026-12-11/12; R2 nickname, word of the day, rankings and Google linking 2026-12-13; history in `LOGS.md` §2). Next: `R2-05` account deletion and `R4-01`, when the app asks. Decisions D-13…D-19 are settled; the app mockups (`P0-02`) do not change tables.
-- **9 migrations · 217 pgTAP assertions** (217/217 green locally and on `dev`, 2026-12-13) — same source as `PROJECT_CONTEXT.md` §1.
-- **Queues:** `F-NNN` (§5) and `S-NNN` (§6): none open · `B-NNN` opened by me (app §6): none open. Closed requests: `LOGS.md` §1.
+- **Current release:** R1 and the R2 db side are done on `dev` (R1 2026-12-11/12; R2 nickname, word of the day, rankings and Google linking 2026-12-13; history in `LOGS.md` §2). R4 db side (streak, milestone bonus, weekly ranking) on `dev` 2026-12-14 (`F-009`). Next: `R2-05` account deletion, when the app asks. Decisions D-13…D-19 are settled; the app mockups (`P0-02`) do not change tables.
+- **10 migrations · 247 pgTAP assertions** (247/247 green locally and on `dev`, 2026-12-14) — same source as `PROJECT_CONTEXT.md` §1.
+- **Queues:** `F-NNN` (§5): `F-009` done 2026-12-14, awaiting the app's Ack · `S-NNN` (§6): none open · `B-NNN` opened by me (app §6): `B-008` done by the app and acknowledged (R4 contract, 2026-12-14). Closed requests: `LOGS.md` §1.
 - **Repository:** branch `master`, remote `origin` = private GitHub repo (first commit 2026-12-12). **Environment:** Supabase CLI via `npx supabase` (3.6.0); Docker 29.10.1 (down on 2026-12-14: start Docker Desktop before `supabase test db`); linked to `jogo-forca-dev` (sa-east-1); local and `dev` migrations in sync.
 
 ---
@@ -16,7 +16,6 @@
 | ID | Item | Summary | Detail |
 |---|---|---|---|
 | R2-05 | Account deletion | `delete_my_account` (Play policy) | §8 |
-| R4-01 | Engagement | Streak, weekly ranking | §8 |
 
 ---
 
@@ -44,13 +43,23 @@
 ### R3 — Offline practice
 - Nothing in the database (the offline pack is bundled in the app).
 ### R4 — Engagement
-- [ ] Streak, weekly ranking (`R4-01`)
+- [x] Streak, milestone bonus, weekly ranking (`R4-01`, `F-009`) — on `dev` 2026-12-14 (`LOGS.md` §2)
 
 ## 5. Queue of requests from the app (`app-jogo-forca`) — prefix `F-NNN`
 > Open entry for the app's session. Format in `AGENTS.md` §10. The app opens items `open`; this session triages and closes them; a closed item leaves after the app's `Ack` (`AGENTS.md` `[R-QUEUE]`).
 
 ### Requests
-- (none open — closed requests: `LOGS.md` §1)
+- **ID:** `F-009`
+- **Date / origin:** 2026-12-14 · app R4-01 engagement (operator decisions 2026-12-14; mockups 29–31, page "R4 · engajamento")
+- **Request:** daily streak with milestone bonus + weekly ranking. Server-authoritative (D-08): the app only shows what the RPCs return.
+  - **Streak:** consecutive BRT days (`private.brt_today()`) with the **word of the day won**; a lost daily or a day without a won daily resets it (next win = 1). Non-anonymous only, like the daily (D-19).
+  - **Milestone bonus** (config table, tunable): 3 → +10 · 7 → +25 · 15 → +50 · 30 → +100, then +100 every 30 days (60, 90…). Added **after** the ×2 (not multiplied) to the finishing daily game's `points`, so it counts for level, `total_points`, overall and weekly rankings. Bonuses already earned stay when the streak resets.
+  - **`GameState.breakdown`** (finished daily): add `streakDays` (streak after this game; 0 when lost) and `streakBonus` (0 when no milestone); `total` already includes it.
+  - **`daily_status`**: add `streak` (current count: today's win included when `done`/won; yesterday's count still alive before today is played; 0 when broken), `nextMilestone` and `nextBonus` (the next milestone above the count a win today would reach — e.g. streak 6, not played → 7 / 25; once today is `done` and won, the milestone strictly above `streak` — streak 7 → 15 / 50). Please send `streak`, `streakDays` and `streakBonus` as numbers (0), never JSON null.
+  - **Weekly ranking:** `get_ranking('weekly')` = sum of `games.points` finished from Monday 00:00 BRT to now (all kinds), nickname-only like the others; row `{position, nickname, totalPoints}`, same `me`. Tie-break your call (suggestion: earlier reach is hard to know → words solved in the week, then account age, as overall).
+  - pgTAP for the streak (day gap, loss reset, milestone at 3/7/15/30/60, bonus outside ×2), and the weekly window (Sunday 23:59 vs Monday 00:00 BRT). Then a `B-NNN` with the final contract.
+- **Status:** done on 2026-12-14 (LOGS.md §2) — operator approved the design (streak computed from the games) on 2026-12-14; `20261215020317_r4_streak_weekly.sql` on `dev`, 247/247 locally and on `dev`; contract in `PROJECT_CONTEXT.md` §8 (`daily_status`, `get_ranking`, `GameState.breakdown`); weekly tie-break: words solved in the week → account age. App adoption: `B-008`.
+- **Ack:** 2026-12-14 (app: contract matches `5c27609`, `B-008` done; suite `T-013`)
 
 ## 6. Queue of requests from the Appium suite (`appium-jogo-forca`) — prefix `S-NNN`
 > Open entry for the suite's session: test data, fixed words, test accounts, dev-only seeds. Bugs seen by the suite go to the app (`Q-NNN`), not here.
@@ -63,5 +72,3 @@
 #### R2-05 Account deletion
 - Deletes profile, games and auth user; Play account-deletion policy.
 
-#### R4-01 Engagement
-- Streak and weekly ranking (app R4).

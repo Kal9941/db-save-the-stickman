@@ -2,11 +2,11 @@
 
 ![Supabase CLI](https://img.shields.io/badge/Supabase%20CLI-3.6.0-3FCF8E?style=for-the-badge&logo=supabase&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)
-![pgTAP](https://img.shields.io/badge/pgTAP-155%20assertions-2E7D32?style=for-the-badge)
+![pgTAP](https://img.shields.io/badge/pgTAP-247%20assertions-2E7D32?style=for-the-badge)
 ![RLS](https://img.shields.io/badge/RLS-default%20deny-B71C1C?style=for-the-badge)
 [![AI Governance](https://img.shields.io/badge/AI%20Governance-ACF-1B2A4A?style=for-the-badge)](#-ai-agent-governance-agents)
 
-> **178 tests** (155 pgTAP + 23 `node:test`) · Supabase (Postgres 17, RLS, `security definer` RPCs) · the database behind "Salve o Boneco": the hidden word, the score and the levels live here, never on the device.
+> **274 tests** (247 pgTAP + 27 `node:test`) · Supabase (Postgres 17, RLS, `security definer` RPCs) · the database behind "Salve o Boneco": the hidden word, the score and the levels live here, never on the device.
 
 > **Language Note:** code, docs and commits are in English; seed words and hints are pt-BR.
 
@@ -18,6 +18,7 @@
 | Game RPCs | `start_or_resume_game`, `guess_letter`, `use_hint`, `get_game` returning one JSON game state; errors `JF001`–`JF008` | 79 assertions across 4 files |
 | Score and levels | points by difficulty, hint cost, level mix for word picking, `words_solved` counter | `game_guess`, `game_start` |
 | Rate limit | minimum interval per game (`game_rules.min_action_interval_ms`, 250 ms) → `JF007` | `game_guess` |
+| Streak and weekly ranking | consecutive days with the word of the day won, milestone bonus (3/7/15/30, then every 30 days) stored on each finished game; weekly ranking from Monday 00:00 BRT | `streak.test.sql` (30 assertions) |
 | Word seed | 300 pt-BR words, 10 categories × 10 easy/10 medium/10 hard, each word's hints evaluated blind by an independent AI session | `words.test.sql` (7 assertions), `docs/words/2026-12-12-r1-word-review.md` |
 | Offline practice pack | 150 more words (10 categories × 5/5/5) bundled in the app, never sharing a word with the online pool; hints evaluated blind in batches | `supabase/words/practice-words.json`, `validate.js --exclude` |
 
@@ -45,6 +46,10 @@ The Android app (`app-jogo-forca`) calls PostgREST RPCs with the user's JWT (ano
 | `game_get.test.sql` | 10 | read-only recovery of a game state |
 | `words.test.sql` | 7 | the seeded pool: counts, format, hints never contain their word |
 | `qa_players.test.sql` | 16 | QA allow-list: fixed word order, `qa_reset_player`, test-only words never reach normal players |
+| `nickname.test.sql` | 18 | nickname format, uniqueness, profanity filter, guests refused |
+| `daily.test.sql` | 29 | word of the day: one per BRT day, parallel to the normal game, ×2, day turn |
+| `ranking.test.sql` | 15 | daily and overall rankings, nickname-only positions |
+| `streak.test.sql` | 30 | daily streak, milestone bonus after the ×2, weekly ranking window |
 | `supabase/words/lib.test.js` | 27 | pool validation, evaluator scoring, SQL generation |
 
 ## ⚙️ Getting Started
@@ -77,13 +82,13 @@ Skills: `init-project-context`, `update-context`, `pre-commit`, `request-monitor
 * [x] **R1 — Core:** project setup (local stack, `dev` project, guest sign-ins), core schema + RLS, game RPCs, solved-words count, 300-word seed.
 * [ ] **R2 — Launch:** Google login + guest linking (db side), nickname, word of the day and rankings done; account deletion pending.
 * [x] **R3 — Offline practice:** the 150-word practice pack (`supabase/words/practice-words.json`) the app bundles; nothing in the database.
-* [ ] **R4 — Engagement:** streak, weekly ranking.
+* [x] **R4 — Engagement:** daily streak with milestone bonus, weekly ranking (db side).
 
 ### ✅ Implemented
-R1-01 project setup · R1-02 core schema + RLS · R1-04 game RPCs · F-002 solved-words count · R1-03 word seed · R2-02 nickname · R2-03 word of the day · R2-04 rankings · R2-01 Google login (db side) · F-008 offline practice pack.
+R1-01 project setup · R1-02 core schema + RLS · R1-04 game RPCs · F-002 solved-words count · R1-03 word seed · R2-02 nickname · R2-03 word of the day · R2-04 rankings · R2-01 Google login (db side) · F-008 offline practice pack · R4-01 streak + weekly ranking.
 
 ### ⬜ Pending
-R2-05 account deletion · R4 items above.
+R2-05 account deletion.
 
 ---
 

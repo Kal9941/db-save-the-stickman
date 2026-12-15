@@ -85,6 +85,9 @@ set local role postgres;
 select is((select count(*)::int from public.games where user_id = 'a0000000-0000-0000-0000-000000000001' and status = 'in_progress'),
           2, 'daily_parallel: one open normal and one open daily game at the same time');
 insert into st select 'daily_word', to_jsonb(dw.word_id) from public.daily_words dw where dw.day = private.brt_today();
+-- On dev, real players may have won today's daily game already: A's position counts them
+insert into st select 'pos_base', to_jsonb(count(*)) from public.games g join public.profiles p on p.user_id = g.user_id
+where g.kind = 'daily' and g.daily_date = private.brt_today() and g.status = 'won' and p.nickname is not null;
 insert into st select 'win', to_jsonb(array(
   select distinct ch from public.words w, unnest(string_to_array(regexp_replace(w.normalized, '[ -]', '', 'g'), null)) ch
   where w.id = (select (v #>> '{}')::bigint from st where k = 'daily_word')));
@@ -108,7 +111,8 @@ select is((select array[p.total_points, p.words_solved] from public.profiles p),
           array[(select (v #>> '{}')::int from st where k = 'expected'), 1], 'daily points and words solved count on the profile');
 insert into st select 'a_status', public.daily_status();
 select is((select array[v ->> 'state', v ->> 'position', (v ->> 'word' is not null)::text] from st where k = 'a_status'),
-          array['done', '1', 'true'], 'daily_status_states: done with position and word');
+          array['done', ((select (v #>> '{}')::int from st where k = 'pos_base') + 1)::text, 'true'],
+          'daily_status_states: done with position and word');
 select is((select array[r ->> 'gameId', r ->> 'status'] from public.start_daily() as r),
           array[(select v ->> 'gameId' from st where k = 'ad'), 'won'], 'daily_resume: after finishing, start_daily returns the finished game');
 
