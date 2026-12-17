@@ -18,9 +18,9 @@ begin
   where c.name = 'Teste QA'
   on conflict (word) do nothing;
 
-  -- No-op until the QA account exists.
-  insert into private.test_players (user_id, words)
-  select u.id, array['BALÃO', 'PORTA-RETRATO', 'PÃO DE MEL'] from auth.users u where u.id = v_qa_user
-  on conflict (user_id) do update set words = excluded.words;
+  -- No-op until the QA account exists. daily_word (S-003, 2026-12-15): the QA account's fixed daily word.
+  insert into private.test_players (user_id, words, daily_word)
+  select u.id, array['BALÃO', 'PORTA-RETRATO', 'PÃO DE MEL'], 'PORTA-RETRATO' from auth.users u where u.id = v_qa_user
+  on conflict (user_id) do update set words = excluded.words, daily_word = excluded.daily_word;
 end;
 $$;

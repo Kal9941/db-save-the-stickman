@@ -4,8 +4,8 @@
 
 ## 1. Status
 - **Current release:** R1 and the R2 db side are done on `dev` (R1 2026-12-11/12; R2 nickname, word of the day, rankings and Google linking 2026-12-13; history in `LOGS.md` §2). R4 db side (streak, milestone bonus, weekly ranking) on `dev` 2026-12-14 (`F-009`). Next: `R2-05` account deletion, when the app asks. Decisions D-13…D-19 are settled; the app mockups (`P0-02`) do not change tables.
-- **10 migrations · 247 pgTAP assertions** (247/247 green locally and on `dev`, 2026-12-14) — same source as `PROJECT_CONTEXT.md` §1.
-- **Queues:** `F-NNN` (§5): `F-009` done 2026-12-14, awaiting the app's Ack · `S-NNN` (§6): none open · `B-NNN` opened by me (app §6): `B-008` done by the app and acknowledged (R4 contract, 2026-12-14). Closed requests: `LOGS.md` §1.
+- **11 migrations · 259 pgTAP assertions** (259/259 green locally and on `dev`, 2026-12-15) — same source as `PROJECT_CONTEXT.md` §1.
+- **Queues:** `F-NNN` (§5): `F-009` done 2026-12-14, awaiting the app's Ack · `S-NNN` (§6): `S-003` done 2026-12-15, awaiting the suite's Ack · `B-NNN` opened by me (app §6): `B-008` done by the app and acknowledged (R4 contract, 2026-12-14). Closed requests: `LOGS.md` §1.
 - **Repository:** branch `master`, remote `origin` = private GitHub repo (first commit 2026-12-12). **Environment:** Supabase CLI via `npx supabase` (3.6.0); Docker 29.10.1 (down on 2026-12-14: start Docker Desktop before `supabase test db`); linked to `jogo-forca-dev` (sa-east-1); local and `dev` migrations in sync.
 
 ---
@@ -65,7 +65,16 @@
 > Open entry for the suite's session: test data, fixed words, test accounts, dev-only seeds. Bugs seen by the suite go to the app (`Q-NNN`), not here.
 
 ### Requests
-- (none open — closed requests: `LOGS.md` §1)
+- **ID:** `S-003`
+- **Date / origin:** 2026-12-15 · suite, app `T-013` (R4-01 streak) items (1) and (2): the positive streak paths cannot be reached by the suite.
+- **Request:** dev-only QA helpers, QA accounts only (`private.test_players`), like `qa_reset_player`:
+  - (a) seed a won-daily history: N consecutive won daily games ending yesterday (BRT), so `daily_status.streak` = N before today is played (e.g. N = 2 → a win today reaches the 3-day milestone, +10);
+  - (b) today's daily word for the calling QA account (or a fixed QA daily word), so the suite can **win** the daily on purpose (today it is random, D-20) and assert `result_text_streak`, `result_text_streak_next` and the total with `breakdown.streakBonus`.
+  - Names and shape are your call; please send the contract back here. `qa_reset_player` should keep clearing everything (a) creates.
+- **Status:** done on 2026-12-15 (LOGS.md §1) — `20261215031108_qa_streak_helpers.sql` on `dev`, 259/259 locally and on `dev`. Contract (also `PROJECT_CONTEXT.md` §8/§9):
+  - (a) `rpc qa_seed_streak(p_days)` (QA only, 0–365): replaces your daily games before today with `p_days` won ones ending yesterday, 0 points → `{streak, nextMilestone, nextBonus}`; errors `JF009` not QA, `JF017` bad count. Then `daily_status.streak` = N; N = 2 → today's win: `streakDays` 3, `streakBonus` 10, `total` = ×2 total + 10.
+  - (b) the QA account's daily word is always `PORTA-RETRATO` (medium; hints in §9), set on `dev`; normal players keep the shared word. `qa_reset_player` clears the seeded games. Order per run: `qa_reset_player` → `qa_seed_streak(N)` → `start_daily` → win.
+- **Ack:** 2026-12-15 (suite: new 5.7, 5.8 green 2x on `dev` — streak 2 card, day-3 win +10 inside the total, `T-013` closed)
 
 ## 8. Backlog item details
 

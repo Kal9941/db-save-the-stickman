@@ -5,6 +5,7 @@
 
 ## 1. Validations and increments
 > One line per event, most recent first: `- <YYYY-MM-DD> (<session>) · <file/identifiers> · request · result`.
+- 2026-12-15 (session) · `20261215031108_qa_streak_helpers.sql`, `tests/qa_streak.test.sql`, `supabase/dev/s001_qa_players.sql` · S-003 · done: `qa_seed_streak(p_days)` and `test_players.daily_word` (QA daily word `PORTA-RETRATO`, set on `dev`); pgTAP 259/259 local and `dev`; contract in the S-003 block and `PROJECT_CONTEXT.md` §8/§9.
 - 2026-12-14 (session) · `app-jogo-forca` ROADMAP §6 · B-008 · done by the app (already adopted in `5c27609`, app 0.5.0.1; suite `T-013`; phone check pending on their side); Ack written.
 - 2026-12-14 (session) · `app-jogo-forca` ROADMAP §6 · B-008 · opened: R4 contract (`daily_status` streak keys, `breakdown.streakDays`/`streakBonus`, `get_ranking('weekly')`) (`[R-DBTOAPP]`); F-009 done.
 - 2026-12-14 (session) · `tests/daily.test.sql` · F-009 · remote run failed only on the daily position (`2` vs `1`): a real player had won today's daily on `dev`; the assertion now counts today's existing winners. 247/247 local and `dev`.
