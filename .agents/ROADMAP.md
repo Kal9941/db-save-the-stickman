@@ -4,8 +4,8 @@
 
 ## 1. Status
 - **Current release:** R1 and the R2 db side are done on `dev` (R1 2026-12-11/12; R2 nickname, word of the day, rankings and Google linking 2026-12-13; history in `LOGS.md` §2). R4 db side (streak, milestone bonus, weekly ranking) on `dev` 2026-12-14 (`F-009`). Next: `R2-05` account deletion, when the app asks. Decisions D-13…D-19 are settled; the app mockups (`P0-02`) do not change tables.
-- **11 migrations · 259 pgTAP assertions** (259/259 green locally and on `dev`, 2026-12-15) — same source as `PROJECT_CONTEXT.md` §1.
-- **Queues:** `F-NNN` (§5): `F-009` done 2026-12-14, awaiting the app's Ack · `S-NNN` (§6): `S-003` done 2026-12-15, awaiting the suite's Ack · `B-NNN` opened by me (app §6): `B-008` done by the app and acknowledged (R4 contract, 2026-12-14). Closed requests: `LOGS.md` §1.
+- **12 migrations · 269 pgTAP assertions** (269/269 green locally and on `dev`, 2026-12-17) — same source as `PROJECT_CONTEXT.md` §1.
+- **Queues:** `F-NNN` (§5): `F-010` done 2026-12-17, awaiting the app's Ack · `F-009` done 2026-12-14, acknowledged · `S-NNN` (§6): `S-003` done 2026-12-15, awaiting the suite's Ack · `B-NNN` opened by me (app §6): `B-008` done by the app and acknowledged (R4 contract, 2026-12-14). Closed requests: `LOGS.md` §1.
 - **Repository:** branch `master`, remote `origin` = private GitHub repo (first commit 2026-12-12). **Environment:** Supabase CLI via `npx supabase` (3.6.0); Docker 29.10.1 (down on 2026-12-14: start Docker Desktop before `supabase test db`); linked to `jogo-forca-dev` (sa-east-1); local and `dev` migrations in sync.
 
 ---
@@ -60,6 +60,15 @@
   - pgTAP for the streak (day gap, loss reset, milestone at 3/7/15/30/60, bonus outside ×2), and the weekly window (Sunday 23:59 vs Monday 00:00 BRT). Then a `B-NNN` with the final contract.
 - **Status:** done on 2026-12-14 (LOGS.md §2) — operator approved the design (streak computed from the games) on 2026-12-14; `20261215020317_r4_streak_weekly.sql` on `dev`, 247/247 locally and on `dev`; contract in `PROJECT_CONTEXT.md` §8 (`daily_status`, `get_ranking`, `GameState.breakdown`); weekly tie-break: words solved in the week → account age. App adoption: `B-008`.
 - **Ack:** 2026-12-14 (app: contract matches `5c27609`, `B-008` done; suite `T-013`)
+
+- **ID:** `F-010`
+- **Date / origin:** 2026-12-17 · app R5-01 nickname filter (operator decision D-40; spec `app-jogo-forca/docs/superpowers/specs/2026-12-17-r5-improvements-design.md` part 1)
+- **Request:** stronger nickname filter in `set_nickname`, still db-only (the app keeps no copy of the list). Same error `JF014`; no app-visible contract change expected.
+  - **Normalization before matching:** keep the current one (lowercase, accents removed, `.`/`_` removed) and add the map `0→o 1→i 3→e 4→a 5→s 7→t` plus collapsing runs of the same letter (`porrrra` → `porra`), applied to the nickname (and to the terms, so the list stays readable).
+  - **Bigger `private.blocked_terms`:** pt-BR insults and sexual terms, slurs and prejudice terms (race, gender, sexuality, religion, disability), common English profanity. Length ≥ 4 stays the false-hit guard; shorter terms only as whole-nickname matches if you see the need (your call).
+  - **Existing nicknames are not re-checked** (ranking is `dev`-only; `prod` starts empty).
+  - **pgTAP:** refused — `p0rr4`, `porrrra`, `p.o.r.r.a`, one English term, one slur variant with a digit; accepted — a list of ordinary pt-BR names/nicknames that contain no term (false-hit guard), e.g. `Marcos`, `Bruna_22`, `ana.paula`. Then close with the note (contract unchanged or what changed).
+- **Status:** done on 2026-12-17 (LOGS.md §1) — `20261217225319_f010_nickname_filter.sql` on `dev`, `nickname.test.sql` 18 → 28, 269/269 locally and on `dev`; filter described in `PROJECT_CONTEXT.md` §6 (D-23). Contract unchanged (`JF014`). Deviation, on purpose: repeated letters are matched by turning each term into a pattern where every letter may repeat (`porra` → `p+o+r+r+a+`) instead of collapsing the terms (`pora` would hit `temporada`, `corporal`); short or ambiguous terms (`fdp`, `krl`, `puta`, `dick`…) are `whole_only`. Known false hit kept from R2: `viado` inside `aviador`.
 
 ## 6. Queue of requests from the Appium suite (`appium-jogo-forca`) — prefix `S-NNN`
 > Open entry for the suite's session: test data, fixed words, test accounts, dev-only seeds. Bugs seen by the suite go to the app (`Q-NNN`), not here.

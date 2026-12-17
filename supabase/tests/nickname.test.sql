@@ -6,7 +6,7 @@ create extension if not exists pgtap with schema extensions;
 -- run as postgres with extensions in search_path, as on the local stack.
 set local search_path = public, extensions;
 
-select plan(18);
+select plan(28);
 
 -- Schema
 select has_column('public', 'profiles', 'nickname', 'profiles.nickname exists');
@@ -51,10 +51,46 @@ select throws_ok($$ select public.set_nickname('abcdefghijklmnopq') $$, 'JF012',
 select throws_ok($$ select public.set_nickname('ana maria') $$, 'JF012', null, 'nick_invalid: inner space');
 select throws_ok($$ select public.set_nickname('joão') $$, 'JF012', null, 'nick_accent: accented letters are outside the charset');
 set local role postgres;
-insert into st select 'term', to_jsonb((select bt.term from private.blocked_terms bt order by bt.term limit 1));
+insert into st select 'term', to_jsonb((select bt.term from private.blocked_terms bt where not bt.whole_only
+                                         order by bt.term limit 1));
 set local role authenticated;
 select throws_ok(format('select public.set_nickname(%L)', 'x' || (select v ->> 0 from st where k = 'term') || '1'),
                  'JF014', null, 'nick_blocked: a nickname containing a blocked term is refused');
+
+-- F-010 stronger filter: leet digits, separators, repeated letters, English terms, whole-nickname short terms
+select throws_ok($$ select public.set_nickname('p0rr4') $$, 'JF014', null, 'nick_leet: digits mapped to letters (p0rr4)');
+select throws_ok($$ select public.set_nickname('porrrra') $$, 'JF014', null, 'nick_repeat: repeated letters (porrrra)');
+select throws_ok($$ select public.set_nickname('p.o.r.r.a') $$, 'JF014', null, 'nick_dots: separators removed (p.o.r.r.a)');
+select throws_ok($$ select public.set_nickname('merrrda_x') $$, 'JF014', null, 'nick_repeat: a single letter of the term repeated (merrrda)');
+select throws_ok($$ select public.set_nickname('fuck_you') $$, 'JF014', null, 'nick_english: common English profanity');
+select throws_ok($$ select public.set_nickname('n1gger_x') $$, 'JF014', null, 'nick_slur: slur with a digit variant');
+select throws_ok($$ select public.set_nickname('fdp_99') $$, 'JF014', null, 'nick_whole: a short term as the whole nickname, digits ignored');
+
+create function pg_temp.refused(p_nicks text[]) returns text[] language plpgsql as $$
+declare
+  v_nick text;
+  v_refused text[] := '{}';
+begin
+  foreach v_nick in array p_nicks loop
+    begin
+      perform public.set_nickname(v_nick);
+    exception when others then
+      v_refused := v_refused || (v_nick || ':' || sqlstate);
+    end;
+  end loop;
+  return v_refused;
+end;
+$$;
+select is(pg_temp.refused(array['Marcos', 'Bruna_22', 'ana.paula', 'Joao_Pedro', 'Temporada', 'Corporal', 'Computador',
+                                'Dickson', 'Hancock', 'Picasso', 'Mateus_10', 'Vitoria', 'Cassio', 'Esporadico']),
+          '{}'::text[], 'nick_false_hit: ordinary names and words that contain no whole term are accepted');
+
+set local role postgres;
+select throws_ok($$ insert into private.blocked_terms (term) values ('abc') $$, '23514', null,
+                 'terms_short: a term shorter than 4 letters needs whole_only');
+select ok(not has_function_privilege('authenticated', 'private.is_blocked_nickname(text)', 'execute'),
+          'terms_private: clients cannot call the filter helper');
+set local role authenticated;
 
 select pg_temp.as_user('c0000000-0000-0000-0000-000000000003');
 select throws_ok($$ select public.set_nickname('convidado') $$, 'JF015', null, 'nick_anon: guests cannot set a nickname');
