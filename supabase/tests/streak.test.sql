@@ -208,7 +208,7 @@ insert into st select 'w11', public.get_ranking('weekly', 100);
 select is((select (v #>> '{me,totalPoints}')::int from st where k = 'w11'), 30,
           'weekly_window: Monday 00:00 BRT counts, Sunday 23:59 does not');
 select ok(pg_temp.pos('stk12') < pg_temp.pos('stk11'), 'weekly_order: more weekly points first');
-select ok(pg_temp.pos('stk14') < pg_temp.pos('stk15'), 'weekly_tiebreak: same points → more words solved in the week first');
+select ok(pg_temp.pos('stk15') < pg_temp.pos('stk14'), 'weekly_tiebreak: same points → who reached the total first (F-012)');
 select ok(not exists (select 1 from st, jsonb_array_elements(v -> 'rows') r where k = 'w11' and r ->> 'nickname' is null),
           'weekly_nickname_only: players without a nickname are not listed');
 select pg_temp.as_user(13);
