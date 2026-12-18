@@ -16,7 +16,7 @@ select col_default_is('public', 'profiles', 'has_open_game', 'false', 'profiles.
 select col_default_is('public', 'profiles', 'nickname_changes_left', '1', 'profiles.nickname_changes_left defaults to 1');
 
 -- Fixtures: A and B are Google users, G is a guest
-update public.game_rules set min_action_interval_ms = 0;
+update public.game_rules set min_action_interval_ms = 0, min_scored_game_ms = 0;
 update public.words set active = false;
 insert into public.categories (name) values ('Teste apelido');
 insert into public.words (word, category_id, difficulty, hints)

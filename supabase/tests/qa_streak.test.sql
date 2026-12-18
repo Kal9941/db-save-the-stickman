@@ -13,7 +13,7 @@ select plan(12);
 select has_column('private', 'test_players', 'daily_word', 'private.test_players.daily_word exists');
 
 -- Fixtures: one normal medium word (the shared daily word on a fresh stack) and one test-only medium word for QA
-update public.game_rules set min_action_interval_ms = 0;
+update public.game_rules set min_action_interval_ms = 0, min_scored_game_ms = 0;
 update public.words set active = false;
 insert into public.categories (name) values ('Teste QA sequência');
 insert into public.words (word, category_id, difficulty, hints, test_only)

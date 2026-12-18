@@ -2,11 +2,11 @@
 
 ![Supabase CLI](https://img.shields.io/badge/Supabase%20CLI-3.6.0-3FCF8E?style=for-the-badge&logo=supabase&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)
-![pgTAP](https://img.shields.io/badge/pgTAP-349%20assertions-2E7D32?style=for-the-badge)
+![pgTAP](https://img.shields.io/badge/pgTAP-366%20assertions-2E7D32?style=for-the-badge)
 ![RLS](https://img.shields.io/badge/RLS-default%20deny-B71C1C?style=for-the-badge)
 [![AI Governance](https://img.shields.io/badge/AI%20Governance-ACF-1B2A4A?style=for-the-badge)](#-ai-agent-governance-agents)
 
-> **376 tests** (349 pgTAP + 27 `node:test`) · Supabase (Postgres 17, RLS, `security definer` RPCs) · the database behind "Salve o Boneco": the hidden word, the score and the levels live here, never on the device.
+> **393 tests** (366 pgTAP + 27 `node:test`) · Supabase (Postgres 17, RLS, `security definer` RPCs) · the database behind "Salve o Boneco": the hidden word, the score and the levels live here, never on the device.
 
 > **Language Note:** code, docs and commits are in English; seed words and hints are pt-BR.
 
@@ -19,7 +19,8 @@
 | Score and levels | points by difficulty, hint cost, level mix for word picking, `words_solved` counter | `game_guess`, `game_start` |
 | Rate limit | minimum interval per game (`game_rules.min_action_interval_ms`, 250 ms) → `JF007` | `game_guess` |
 | Streak and weekly ranking | consecutive days with the word of the day won, milestone bonus (3/7/15/30, then every 30 days) stored on each finished game; weekly ranking from Monday 00:00 BRT | `streak.test.sql` (30 assertions) |
-| Word seed | 900 pt-BR words, 10 categories × 30 easy/30 medium/30 hard, each word's hints evaluated blind by an independent AI session | `words.test.sql` (7 assertions), `docs/words/2026-12-12-r1-word-review.md` |
+| Word pool | 900 pt-BR words, 10 categories × 30 easy/30 medium/30 hard, each word's hints evaluated blind by an independent AI session. **Private:** the words, hints and their migrations are not in this repository, so it cannot be used to solve games; the tooling in `supabase/words/` is | `words.test.sql` (7 assertions, private) |
+| Anti-farm | a win scores 0 (`breakdown.noScore`) when faster than 3 s, on a word already won with points, or past 50 scored games a day | `anti_farm.test.sql` |
 | Offline practice pack | 150 more words (10 categories × 5/5/5) bundled in the app, never sharing a word with the online pool; hints evaluated blind in batches | `supabase/words/practice-words.json`, `validate.js --exclude` |
 
 ## 🔍 Code Tour
@@ -44,7 +45,7 @@ The Android app (`app-jogo-forca`) calls PostgREST RPCs with the user's JWT (ano
 | `game_guess.test.sql` | 35 | guesses, win/lose, score, level up, rate limit |
 | `game_hint.test.sql` | 17 | hint cost and order |
 | `game_get.test.sql` | 10 | read-only recovery of a game state |
-| `words.test.sql` | 7 | the seeded pool (900 words): counts, format, hints never contain their word |
+| `words.test.sql` | 7 | private (not in this repository): the seeded pool, 900 words, counts, format, hints never contain their word |
 | `qa_players.test.sql` | 24 | QA allow-list: fixed word order, `qa_reset_player`, `qa_set_nickname_changes`, `qa_clear_nickname`, test-only words never reach normal players |
 | `nickname.test.sql` | 41 | nickname format, uniqueness, profanity filter (leet, repeats, English, whole-nickname terms, false-hit guard), guests refused, change limit and credits |
 | `daily.test.sql` | 29 | word of the day: one per BRT day, parallel to the normal game, ×2, day turn |
@@ -53,7 +54,8 @@ The Android app (`app-jogo-forca`) calls PostgREST RPCs with the user's JWT (ano
 | `ranking_periods.test.sql` | 20 | closed periods: snapshots at 00:00 BRT, unseen turns, mark seen, history |
 | `streak.test.sql` | 30 | daily streak, milestone bonus after the ×2, weekly ranking window |
 | `qa_streak.test.sql` | 12 | QA helpers: seeded streak history, fixed QA daily word |
-| `qa_email.test.sql` | 15 | QA email helpers: last 6-digit code from the Auth hash, test account deletion, non-test addresses refused |
+| `qa_email.test.sql` | 15 | QA email helpers: signed-in QA accounts only, last 6-digit code from the Auth hash, test account deletion, non-test addresses refused |
+| `anti_farm.test.sql` | 17 | anti-farm: too fast, repeated word, daily cap, stored reason, daily streak kept without bonus |
 | `supabase/words/lib.test.js` | 27 | pool validation, evaluator scoring, SQL generation |
 
 ## ⚙️ Getting Started
@@ -65,6 +67,8 @@ npx supabase db reset
 npx supabase test db
 node --test supabase/words/lib.test.js
 ```
+
+On a public clone the database starts with no playable words (the word pool is private), so `words.test.sql` is absent (359 assertions run, all green) and the game RPCs answer `JF008` (no word available) until you insert words of your own; every other suite builds its own fixture words.
 
 ## 🔄 CI/CD
 No CI yet; the gates above run locally before every commit, and migrations reach the `dev` project only after a green local run.

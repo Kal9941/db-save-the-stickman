@@ -17,7 +17,7 @@ select is((select j.schedule from cron.job j where j.jobname = 'reset-month-poin
           'month_job: a daily job at 03:00 UTC = 00:00 BRT');
 
 -- Fixtures: one word per difficulty; users m1..m5 (Google)
-update public.game_rules set min_action_interval_ms = 0;
+update public.game_rules set min_action_interval_ms = 0, min_scored_game_ms = 0;
 update public.words set active = false;
 insert into public.categories (name) values ('Teste nível mensal');
 insert into public.words (word, category_id, difficulty, hints)

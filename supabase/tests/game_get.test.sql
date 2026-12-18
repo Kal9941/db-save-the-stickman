@@ -10,7 +10,7 @@ set local search_path = public, extensions;
 select plan(10);
 
 -- Fixtures
-update public.game_rules set min_action_interval_ms = 0;
+update public.game_rules set min_action_interval_ms = 0, min_scored_game_ms = 0;
 update public.words set active = false;
 insert into public.categories (name) values ('Teste');
 insert into public.words (word, category_id, difficulty, hints)
@@ -79,7 +79,7 @@ select throws_ok($$select public.get_game(pg_temp.gid('p1'))$$, 'JF002', null, '
 
 -- Player 3 levels up (95 + 25)
 set local role postgres;
-update public.game_rules set min_action_interval_ms = 0;
+update public.game_rules set min_action_interval_ms = 0, min_scored_game_ms = 0;
 update public.difficulty_points set base_points = 10 where difficulty = 'easy';
 select pg_temp.as_user(3);
 set local role authenticated;

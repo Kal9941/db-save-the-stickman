@@ -9,7 +9,7 @@ set local search_path = public, extensions;
 select plan(35);
 
 -- Fixtures
-update public.game_rules set min_action_interval_ms = 0;
+update public.game_rules set min_action_interval_ms = 0, min_scored_game_ms = 0;
 update public.words set active = false;
 insert into public.categories (name) values ('Teste');
 insert into public.words (word, category_id, difficulty, hints)
@@ -149,7 +149,7 @@ set local role postgres;
 select is((select guessed_letters from public.games where id = pg_temp.gid('g')), array['A'], 'the rejected guess is not stored');
 
 -- Player 8: rules lowered mid-game never leave the game stuck
-update public.game_rules set min_action_interval_ms = 0;
+update public.game_rules set min_action_interval_ms = 0, min_scored_game_ms = 0;
 select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-000000000008", "role": "authenticated"}', true);
 set local role authenticated;
 select pg_temp.guess('h', l) from unnest(array['X', 'Y', 'Z']) as l;

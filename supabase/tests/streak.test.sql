@@ -28,7 +28,7 @@ select is(array[(private.next_streak_milestone(1) ->> 'days')::int, (private.nex
           array[3, 3, 7, 30, 60, 90, 100], 'next_streak_milestone: smallest milestone at or above the reach');
 
 -- Fixtures: one medium word (the daily word on a fresh stack; on dev the day's word may already exist)
-update public.game_rules set min_action_interval_ms = 0;
+update public.game_rules set min_action_interval_ms = 0, min_scored_game_ms = 0;
 update public.words set active = false;
 insert into public.categories (name) values ('Teste sequência');
 insert into public.words (word, category_id, difficulty, hints)

@@ -9,7 +9,7 @@ set local search_path = public, extensions;
 select plan(17);
 
 -- Fixtures
-update public.game_rules set min_action_interval_ms = 0;
+update public.game_rules set min_action_interval_ms = 0, min_scored_game_ms = 0;
 update public.words set active = false;
 insert into public.categories (name) values ('Teste');
 insert into public.words (word, category_id, difficulty, hints)
@@ -101,7 +101,7 @@ set local role postgres;
 select is((select hints_used from public.games where id = pg_temp.gid('p5')), 0::smallint, 'the rejected hint is not counted');
 
 -- Player 6: max_hints lowered mid-game
-update public.game_rules set min_action_interval_ms = 0;
+update public.game_rules set min_action_interval_ms = 0, min_scored_game_ms = 0;
 select pg_temp.as_user(6);
 set local role authenticated;
 select pg_temp.hint('p6');

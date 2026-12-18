@@ -15,7 +15,7 @@ select has_table('public', 'daily_words', 'public.daily_words exists');
 select ok(not has_table_privilege('authenticated', 'public.daily_words', 'select'), 'daily_closed: clients cannot read daily_words');
 
 -- Fixtures: two medium words (the daily one is drawn among them), one easy, one hard
-update public.game_rules set min_action_interval_ms = 0;
+update public.game_rules set min_action_interval_ms = 0, min_scored_game_ms = 0;
 update public.words set active = false;
 insert into public.categories (name) values ('Teste diária');
 insert into public.words (word, category_id, difficulty, hints)

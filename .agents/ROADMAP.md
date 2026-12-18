@@ -4,9 +4,11 @@
 
 ## 1. Status
 - **Current release:** R1 and the R2 db side are done on `dev` (R1 2026-12-11/12; R2 nickname, word of the day, rankings and Google linking 2026-12-13; history in `LOGS.md` §2). R4 db side (streak, milestone bonus, weekly ranking) on `dev` 2026-12-14 (`F-009`). Next: `R2-05` account deletion, when the app asks. Decisions D-13…D-19 are settled; the app mockups (`P0-02`) do not change tables.
-- **19 migrations · 349 pgTAP assertions** (349/349 green locally and on `dev`, 2026-12-18) — same source as `PROJECT_CONTEXT.md` §1.
+- **20 migrations (2 private) · 366 pgTAP assertions** (366/366 green locally and on `dev`, 2026-12-18)
+- Public hardening (operator 2026-12-18, before the repo goes public): red-team review (mine + an independent subagent) → anti-farm migration `20261218193000_sec_public_hardening.sql` on `dev` and `prod`, QA email helpers for signed-in QA accounts only, word pool private (git-ignored: 2 migrations, `words.test.sql`, `supabase/words/*.json`, `docs/words/`), history rewritten without it, commits re-authored to the GitHub noreply address, published as the new public repo `Kal9941/db-save-the-stickman`; `B-013` done by the app (0.7.6.1), acknowledged.
+  - Not done (low): `guess_letter`/`use_hint` lock the row by id before checking the owner; daily-word sharing between two accounts is inherent. — same source as `PROJECT_CONTEXT.md` §1.
 - **Queues:** `F-NNN` (§5): `F-010` done 2026-12-17, awaiting the app's Ack · `F-009` done 2026-12-14, acknowledged · `S-NNN` (§6): `S-003` done 2026-12-15, awaiting the suite's Ack · `B-NNN` opened by me (app §6): `B-008` done by the app and acknowledged (R4 contract, 2026-12-14). Closed requests: `LOGS.md` §1.
-- **Repository:** branch `master`, remote `origin` = private GitHub repo (first commit 2026-12-12). **Environment:** Supabase CLI via `npx supabase` (3.6.0); Docker 29.10.1 (down on 2026-12-14: start Docker Desktop before `supabase test db`); linked to `jogo-forca-dev` (sa-east-1); local and `dev` migrations in sync. `prod` (`jogo-forca-prod`) created 2026-12-17: all 19 migrations applied (2026-12-18, read-only check: 900 words, empty QA allow-lists, ranking baseline only; `B-009` to the app).
+- **Repository:** branch `master`, remote `origin` = private GitHub repo (first commit 2026-12-12). **Environment:** Supabase CLI via `npx supabase` (3.6.0); Docker 29.10.1 (down on 2026-12-14: start Docker Desktop before `supabase test db`); linked to `jogo-forca-dev` (sa-east-1); local and `dev` migrations in sync. `prod` (`jogo-forca-prod`) created 2026-12-17: all 20 migrations applied (2026-12-18, read-only check: 900 words, empty QA allow-lists, ranking baseline only; `B-009` to the app).
 
 ---
 
@@ -137,7 +139,7 @@
   - Both refuse on `prod`; callable with the anon key + a QA guard like the other `qa_*` helpers.
 - **Validate:** suite writes the `T-018` (2)–(5) scenarios with a disposable test address per run, reads the code through the helper, deletes the account in the scenario's cleanup.
 - **Status:** done on 2026-12-18 — option (A) on `dev` and `prod` (`20261218115535_s004_qa_email_helpers.sql`, `qa_email.test.sql` 15, 284/284 locally and on `dev`; worst case ~1 s local, ~1.8 s on `dev`, anon timeout 3 s).
-  - `dev` allow-list = the operator's dedicated Gmail with plus addressing (`<account>+%@gmail.com`, only in git-ignored `supabase/dev/s004_qa_emails.local.sql`; the operator hands the account to the suite's env).
+  - `dev` allow-list = the operator's dedicated Gmail with plus addressing (a plus-addressing pattern, only in git-ignored `supabase/dev/s004_qa_emails.local.sql`; the operator hands the account to the suite's env).
   - End to end on `dev` via REST: code read (~0.9 s), `email_change` verified on the same user, password set, sign-in, delete `true`, non-test `JF018`. `prod` refuses (empty allow-list). Not validated: the suite's own run of `T-018`.
   - App told in `B-010`. Finding:
   - (A) recover the code by matching the stored hash against the 1,000,000 possible codes inside the helper (no dashboard change, real SMTP keeps working; depends on an Auth internal hashing format);

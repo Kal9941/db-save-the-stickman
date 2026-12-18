@@ -24,11 +24,23 @@ credentials*.json
 
 # Dev-only data with real ids (keep the committed script with placeholder UUIDs; real copies end in .local.sql)
 supabase/dev/*.local.sql
+*.local.sql
+
+# Private word pool (public hardening 2026-12-18): the playable words and hints never go public, so a clone cannot
+# solve games from the repository. Kept locally and applied to dev/prod like any migration; see README "Word pool".
+supabase/migrations/20261212101922_r1_words.sql
+supabase/migrations/20261218123320_words_batch2.sql
+supabase/tests/words.test.sql
+supabase/words/*.json
+docs/words/
 
 # Database dumps and backups (may contain real users)
 *.dump
 *.backup
 *.sql.gz
+*.csv
+.pgpass
+*.pgpass
 
 # Logs
 *.log
@@ -38,3 +50,11 @@ supabase/dev/*.local.sql
 
 # Superpowers plan workspaces (scratch)
 .superpowers/
+
+# Editors (SQL extensions store connection strings) and dependencies
+.vscode/
+.idea/
+node_modules/
+
+# Local agent state
+.claude/
