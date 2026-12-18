@@ -4,9 +4,9 @@
 
 ## 1. Status
 - **Current release:** R1 and the R2 db side are done on `dev` (R1 2026-12-11/12; R2 nickname, word of the day, rankings and Google linking 2026-12-13; history in `LOGS.md` §2). R4 db side (streak, milestone bonus, weekly ranking) on `dev` 2026-12-14 (`F-009`). Next: `R2-05` account deletion, when the app asks. Decisions D-13…D-19 are settled; the app mockups (`P0-02`) do not change tables.
-- **18 migrations · 328 pgTAP assertions** (328/328 green locally and on `dev`, 2026-12-18) — same source as `PROJECT_CONTEXT.md` §1.
+- **19 migrations · 349 pgTAP assertions** (349/349 green locally and on `dev`, 2026-12-18) — same source as `PROJECT_CONTEXT.md` §1.
 - **Queues:** `F-NNN` (§5): `F-010` done 2026-12-17, awaiting the app's Ack · `F-009` done 2026-12-14, acknowledged · `S-NNN` (§6): `S-003` done 2026-12-15, awaiting the suite's Ack · `B-NNN` opened by me (app §6): `B-008` done by the app and acknowledged (R4 contract, 2026-12-14). Closed requests: `LOGS.md` §1.
-- **Repository:** branch `master`, remote `origin` = private GitHub repo (first commit 2026-12-12). **Environment:** Supabase CLI via `npx supabase` (3.6.0); Docker 29.10.1 (down on 2026-12-14: start Docker Desktop before `supabase test db`); linked to `jogo-forca-dev` (sa-east-1); local and `dev` migrations in sync. `prod` (`jogo-forca-prod`) created 2026-12-17: all 18 migrations applied (2026-12-18, read-only check: 900 words, empty QA allow-lists, ranking baseline only; `B-009` to the app).
+- **Repository:** branch `master`, remote `origin` = private GitHub repo (first commit 2026-12-12). **Environment:** Supabase CLI via `npx supabase` (3.6.0); Docker 29.10.1 (down on 2026-12-14: start Docker Desktop before `supabase test db`); linked to `jogo-forca-dev` (sa-east-1); local and `dev` migrations in sync. `prod` (`jogo-forca-prod`) created 2026-12-17: all 19 migrations applied (2026-12-18, read-only check: 900 words, empty QA allow-lists, ranking baseline only; `B-009` to the app).
 
 ---
 
@@ -97,6 +97,18 @@
 - **Status:** done on 2026-12-18 — `20261218163418_f012_ranking_periods.sql` on `dev` and `prod`; `ranking.test.sql` 15 → 18, new `ranking_periods.test.sql` (20), weekly tie-break test in `streak.test.sql` now reach-first; 320/320 locally and on `dev`. Choices: lazy snapshots (no pg_cron), `overall` kept, `best` returned by the db, a lost game today ranks with 0 points. Contract in `PROJECT_CONTEXT.md` §8, sent in `B-011`.
 - **Ack:** 2026-12-18 (app: adopted in 0.7.3.1, tabs Diário/Semanal/Mensal, turn card, history sheet; suite `T-021`)
 
+- **ID:** `F-013`
+- **Date / origin:** 2026-12-18 · app R5-07 monthly level (operator decision D-52, 2026-12-18)
+- **Request:** the level restarts every month. Server-authoritative as today (D-17): the app only shows what the db returns.
+  - **Rule:** from **2027-01-01 00:00 America/Sao_Paulo**, `profiles.level` = the band of the points earned in the current BRT month (the same sum as `get_ranking('monthly')`: every finished game since day 1 00:00 BRT, ×2 and streak bonus as stored), with the same `level_config` thresholds (0 · 100 · 300 · 700 · 1500). Before that instant nothing changes (level from `total_points`).
+  - **`total_points` stays lifetime** (never reset); add **`profiles.month_points`** (int) readable in the owner's `select` on `profiles`, so Home and Points show the month's progress. Your call how it stays right across the boundary (computed on read, or reset lazily on the first write/read after day 1 like the ranking snapshots) — the app must never see last month's value after 00:00 BRT of day 1.
+  - Everything that uses the level follows the monthly level: word difficulty mix and `max_hints` of new games, `GameState` / result `levelUp` (a level-up is relative to the month), `daily_status` if it carries the level.
+  - `set_nickname` reply and any RPC returning `{totalPoints, level, …}`: add `monthPoints`.
+  - A game started in one month and finished after 00:00 of day 1 counts for the new month (finish time, like the ranking); its difficulty stays what it was at start.
+  - **pgTAP:** level from month points (99 → 1, 100 → 2); boundary (last day 23:59 vs day 1 00:00 BRT); `total_points` unchanged by the reset; before 2027-01-01 the old rule; level-up flag relative to the month; difficulty mix uses the monthly level. Then a `B-NNN` with the final contract.
+- **Status:** done on 2026-12-18 — `20261218174548_f013_monthly_level.sql` on `dev` and `prod`: `profiles.month_points`/`month_start`, `game_rules.monthly_level_from` 2027-01-01, `sync_month` in start/finish/get_game/set_nickname + daily `pg_cron` job `reset-month-points` (00:00 BRT); `monthPoints` in every profile reply; new `monthly_level.test.sql` (21); old profile expectations gain `monthPoints`; `daily.test.sql` dev-data fix (real perfect winners only); 349/349 locally and on `dev`. Contract sent in `B-012`. Not validated: a real month turn (first: 2027-01-01 00:00 BRT).
+- **Ack:** 2026-12-18 (app: adopted in R5-07, 0.7.4.1; `B-012` done)
+
 ## 6. Queue of requests from the Appium suite (`appium-jogo-forca`) — prefix `S-NNN`
 > Open entry for the suite's session: test data, fixed words, test accounts, dev-only seeds. Bugs seen by the suite go to the app (`Q-NNN`), not here.
 
@@ -106,6 +118,7 @@
 - **Request:** `qa_clear_nickname()` → sets the caller's nickname to null, QA accounts only (`private.test_players`), refuse on `prod`; the suite restores a name through `set_nickname` afterwards (first choice, free).
 - **Validate:** suite runs `T-020` (3) twice in a row on `dev`.
 - **Status:** done on 2026-12-18 — `20261218165028_s006_qa_clear_nickname.sql` on `dev` and `prod`: `rpc qa_clear_nickname()` → no result, own nickname null, `JF009` non-QA; next `set_nickname` is a free first choice (tested); `qa_players.test.sql` 21 → 24; 328/328 locally and on `dev`. Not validated: the suite's `T-020` (3) runs.
+- **Ack:** 2026-12-18 (suite: adopted for `T-020` (3), scenario 4.17)
 - **ID:** `S-005`
 - **Date / origin:** 2026-12-18 · suite, app `T-020` (R5-05 nickname limit, db `F-011`): spending the free nickname change is permanent, so the suite's QA account can run the change/paid-dialog scenarios only once, and the existing nickname scenarios (4.10, 4.12 save names through Settings / `set_nickname`) will hit the paid dialog from their second run.
 - **Request:** QA accounts only (`private.test_players`, same guard as `qa_reset_player`), refuse on `prod`:

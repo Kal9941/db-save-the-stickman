@@ -2,11 +2,11 @@
 
 ![Supabase CLI](https://img.shields.io/badge/Supabase%20CLI-3.6.0-3FCF8E?style=for-the-badge&logo=supabase&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)
-![pgTAP](https://img.shields.io/badge/pgTAP-328%20assertions-2E7D32?style=for-the-badge)
+![pgTAP](https://img.shields.io/badge/pgTAP-349%20assertions-2E7D32?style=for-the-badge)
 ![RLS](https://img.shields.io/badge/RLS-default%20deny-B71C1C?style=for-the-badge)
 [![AI Governance](https://img.shields.io/badge/AI%20Governance-ACF-1B2A4A?style=for-the-badge)](#-ai-agent-governance-agents)
 
-> **355 tests** (328 pgTAP + 27 `node:test`) · Supabase (Postgres 17, RLS, `security definer` RPCs) · the database behind "Salve o Boneco": the hidden word, the score and the levels live here, never on the device.
+> **376 tests** (349 pgTAP + 27 `node:test`) · Supabase (Postgres 17, RLS, `security definer` RPCs) · the database behind "Salve o Boneco": the hidden word, the score and the levels live here, never on the device.
 
 > **Language Note:** code, docs and commits are in English; seed words and hints are pt-BR.
 
@@ -49,6 +49,7 @@ The Android app (`app-jogo-forca`) calls PostgREST RPCs with the user's JWT (ano
 | `nickname.test.sql` | 41 | nickname format, uniqueness, profanity filter (leet, repeats, English, whole-nickname terms, false-hit guard), guests refused, change limit and credits |
 | `daily.test.sql` | 29 | word of the day: one per BRT day, parallel to the normal game, ×2, day turn |
 | `ranking.test.sql` | 18 | daily, weekly and monthly rankings by points (reach-first ties), overall for older APKs, nickname-only positions |
+| `monthly_level.test.sql` | 21 | monthly level: month points, level band per month from 2027-01-01, reset at day 1 00:00 BRT, total points lifetime |
 | `ranking_periods.test.sql` | 20 | closed periods: snapshots at 00:00 BRT, unseen turns, mark seen, history |
 | `streak.test.sql` | 30 | daily streak, milestone bonus after the ×2, weekly ranking window |
 | `qa_streak.test.sql` | 12 | QA helpers: seeded streak history, fixed QA daily word |
