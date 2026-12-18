@@ -66,7 +66,7 @@ set local role authenticated;
 select is(public.get_game(pg_temp.gid('p1')) ->> 'word', 'AÇAÍ', 'finished game shows the word');
 select is((public.get_game(pg_temp.gid('p1')) -> 'breakdown' ->> 'total')::int, 22,
   'total comes from the stored points, not from rules changed later');
-select is(public.get_game(pg_temp.gid('p1')) -> 'profile', '{"totalPoints": 22, "level": 1, "leveledUp": false, "wordsSolved": 1}'::jsonb,
+select is(public.get_game(pg_temp.gid('p1')) -> 'profile', '{"totalPoints": 22, "level": 1, "leveledUp": false, "wordsSolved": 1, "monthPoints": 22}'::jsonb,
   'finished game carries the profile');
 select lives_ok($$select public.get_game(pg_temp.gid('p1')), public.get_game(pg_temp.gid('p1'))$$,
   'get_game is not rate limited');

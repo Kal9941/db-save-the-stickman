@@ -85,9 +85,11 @@ set local role postgres;
 select is((select count(*)::int from public.games where user_id = 'a0000000-0000-0000-0000-000000000001' and status = 'in_progress'),
           2, 'daily_parallel: one open normal and one open daily game at the same time');
 insert into st select 'daily_word', to_jsonb(dw.word_id) from public.daily_words dw where dw.day = private.brt_today();
--- On dev, real players may have won today's daily game already: A's position counts them
+-- On dev, real players may have won today's daily game already: A (no error, no hint) ranks after the ones who also
+-- won with no error and no hint (earlier finish), ahead of the others
 insert into st select 'pos_base', to_jsonb(count(*)) from public.games g join public.profiles p on p.user_id = g.user_id
-where g.kind = 'daily' and g.daily_date = private.brt_today() and g.status = 'won' and p.nickname is not null;
+where g.kind = 'daily' and g.daily_date = private.brt_today() and g.status = 'won' and p.nickname is not null
+  and g.wrong_count = 0 and g.hints_used = 0;
 insert into st select 'win', to_jsonb(array(
   select distinct ch from public.words w, unnest(string_to_array(regexp_replace(w.normalized, '[ -]', '', 'g'), null)) ch
   where w.id = (select (v #>> '{}')::bigint from st where k = 'daily_word')));

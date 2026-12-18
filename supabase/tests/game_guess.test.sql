@@ -86,7 +86,7 @@ select is((select v ->> 'word' from st where k = 'a4'), 'AÇAÍ', 'finished stat
 select is((select v -> 'breakdown' from st where k = 'a4'),
   '{"base": 10, "errorBonus": 12, "hintPenalty": 0, "total": 22}'::jsonb, 'easy with 1 error scores 10 + 12');
 select is((select v -> 'profile' from st where k = 'a4'),
-  '{"totalPoints": 22, "level": 1, "leveledUp": false, "wordsSolved": 1}'::jsonb, 'profile updated after the win');
+  '{"totalPoints": 22, "level": 1, "leveledUp": false, "wordsSolved": 1, "monthPoints": 22}'::jsonb, 'profile updated after the win');
 select throws_ok($$select pg_temp.guess('a', 'B')$$, 'JF003', null, 'guess on a finished game gives JF003');
 select ok((select (v ->> 'resumed') = 'false' and (v ->> 'gameId')::bigint <> pg_temp.gid('a')
            from (select public.start_or_resume_game() as v) s), 'after a finished game a new one starts');
@@ -106,7 +106,7 @@ select pg_temp.guess('c', 'C');
 insert into st select 'c', pg_temp.guess('c', 'I');
 select is((select (v -> 'breakdown' ->> 'total')::int from st where k = 'c'), 25, 'no errors scores 10 + 15');
 select is((select v -> 'profile' from st where k = 'c'),
-  '{"totalPoints": 120, "level": 2, "leveledUp": true, "wordsSolved": 1}'::jsonb, 'crossing 100 points levels up');
+  '{"totalPoints": 120, "level": 2, "leveledUp": true, "wordsSolved": 1, "monthPoints": 25}'::jsonb, 'crossing 100 points levels up');
 
 -- Player 4 (level 3, 0 points) loses: 0 points, level never drops
 set local role postgres;
@@ -118,7 +118,7 @@ select is((select v ->> 'status' from st where k = 'd'), 'lost', 'fifth miss los
 select is((select v -> 'breakdown' from st where k = 'd'),
   '{"base": 0, "errorBonus": 0, "hintPenalty": 0, "total": 0}'::jsonb, 'a loss scores 0 with a zero breakdown');
 select is((select v -> 'profile' from st where k = 'd'),
-  '{"totalPoints": 0, "level": 3, "leveledUp": false, "wordsSolved": 0}'::jsonb, 'level never drops and a loss solves nothing');
+  '{"totalPoints": 0, "level": 3, "leveledUp": false, "wordsSolved": 0, "monthPoints": 0}'::jsonb, 'level never drops and a loss solves nothing');
 select is((select v ->> 'word' from st where k = 'd'), 'AÇAÍ', 'a lost game reveals the word');
 
 -- Player 5: 4 errors and 3 hints on easy (10 + 3 - 15) → minimum 1

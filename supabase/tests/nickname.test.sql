@@ -111,7 +111,7 @@ select throws_ok($$ select public.set_nickname('dani_3') $$, 'JF019', null, 'nic
 select is((select p.nickname from public.profiles p), 'dani_2', 'nick_limit_none: the nickname stays unchanged');
 select is(public.set_nickname('dani_2') ->> 'nicknameChangesLeft', '0', 'nick_limit_same: the same nickname at 0 is accepted');
 select is(array(select k from jsonb_object_keys(public.set_nickname('dani_2')) k order by k collate "C"),
-          array['level', 'nickname', 'nicknameChangesLeft', 'totalPoints', 'wordsSolved'], 'set_nickname reply keys');
+          array['level', 'monthPoints', 'nickname', 'nicknameChangesLeft', 'totalPoints', 'wordsSolved'], 'set_nickname reply keys');
 set local role postgres;
 select is(private.credit_nickname_change('d0000000-0000-0000-0000-000000000004'), 1, 'nick_credit: a credit adds one change');
 select ok(not has_function_privilege('authenticated', 'private.credit_nickname_change(uuid)', 'execute'),
