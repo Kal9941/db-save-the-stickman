@@ -89,11 +89,11 @@ Skills: `init-project-context`, `update-context`, `pre-commit`, `request-monitor
 
 * [x] **R1 — Core:** project setup (local stack, `dev` project, guest sign-ins), core schema + RLS, game RPCs, solved-words count, 300-word seed (900 since 2026-12-18).
 * [ ] **R2 — Launch:** Google login + guest linking (db side), nickname, word of the day and rankings done; account deletion pending.
-* [x] **R3 — Offline practice:** the 150-word practice pack (`supabase/words/practice-words.json`) the app bundles; nothing in the database.
-* [x] **R4 — Engagement:** daily streak with milestone bonus, weekly ranking (db side).
+* [x] **R3 — Offline practice:** the 150-word practice pack the app bundles (private since 2026-12-18, like the online pool); nothing in the database.
+* [x] **R4 — Engagement:** daily streak with milestone bonus, weekly ranking (db side); since then daily/monthly rankings with turns and history, and a level that restarts every month (from 2027-01).
 
 ### ✅ Implemented
-R1-01 project setup · R1-02 core schema + RLS · R1-04 game RPCs · F-002 solved-words count · R1-03 word seed · R2-02 nickname · R2-03 word of the day · R2-04 rankings · R2-01 Google login (db side) · F-008 offline practice pack · R4-01 streak + weekly ranking.
+R1-01 project setup · R1-02 core schema + RLS · R1-04 game RPCs · F-002 solved-words count · R1-03 word seed · R2-02 nickname · R2-03 word of the day · R2-04 rankings · R2-01 Google login (db side) · F-008 offline practice pack · R4-01 streak + weekly ranking · F-010 nickname filter · F-011 nickname change limit · F-012 daily/monthly rankings and turns · F-013 monthly level · email QA helpers · public hardening (anti-farm, private word pool).
 
 ### ⬜ Pending
 R2-05 account deletion.
