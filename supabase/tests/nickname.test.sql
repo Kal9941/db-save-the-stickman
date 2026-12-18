@@ -1,4 +1,4 @@
--- F-005 nickname (D-23) and F-004 profiles.has_open_game (spec 2026-12-13-r2-db-design.md §5.1, §5.3).
+-- F-005 nickname (D-23), F-004 profiles.has_open_game (spec 2026-12-13-r2-db-design.md §5.1, §5.3), F-011 change limit (D-44).
 begin;
 set local role postgres;
 create extension if not exists pgtap with schema extensions;
@@ -6,13 +6,14 @@ create extension if not exists pgtap with schema extensions;
 -- run as postgres with extensions in search_path, as on the local stack.
 set local search_path = public, extensions;
 
-select plan(28);
+select plan(41);
 
 -- Schema
 select has_column('public', 'profiles', 'nickname', 'profiles.nickname exists');
 select col_is_null('public', 'profiles', 'nickname', 'profiles.nickname is nullable');
 select has_column('public', 'profiles', 'has_open_game', 'profiles.has_open_game exists');
 select col_default_is('public', 'profiles', 'has_open_game', 'false', 'profiles.has_open_game defaults to false');
+select col_default_is('public', 'profiles', 'nickname_changes_left', '1', 'profiles.nickname_changes_left defaults to 1');
 
 -- Fixtures: A and B are Google users, G is a guest
 update public.game_rules set min_action_interval_ms = 0;
@@ -25,7 +26,9 @@ from (values ('AÇAÍ', 'easy'), ('PÉ-DE-MOLEQUE', 'medium'), ('JABUTICABA', 'h
 insert into auth.users (id, aud, role, email, is_anonymous) values
   ('a0000000-0000-0000-0000-000000000001', 'authenticated', 'authenticated', 'a@example.com', false),
   ('b0000000-0000-0000-0000-000000000002', 'authenticated', 'authenticated', 'b@example.com', false),
-  ('c0000000-0000-0000-0000-000000000003', 'authenticated', 'authenticated', null, true);
+  ('c0000000-0000-0000-0000-000000000003', 'authenticated', 'authenticated', null, true),
+  ('d0000000-0000-0000-0000-000000000004', 'authenticated', 'authenticated', 'd@example.com', false),
+  ('e0000000-0000-0000-0000-000000000005', 'authenticated', 'authenticated', 'e@example.com', false);
 
 create temp table st (k text primary key, v jsonb);
 grant all on st to authenticated;
@@ -41,6 +44,8 @@ select is(public.set_nickname('ana_1') ->> 'nickname', 'ana_1', 'nick_ok: a vali
 select is(public.set_nickname('  ana_1  ') ->> 'nickname', 'ana_1', 'nick_trim: surrounding spaces are trimmed');
 select is(public.set_nickname('ANA_1') ->> 'nickname', 'ANA_1', 'nick_own_case: the owner may change the case of their nickname');
 select is((select p.nickname from public.profiles p), 'ANA_1', 'the owner reads their nickname through the own-row select');
+select is((select p.nickname_changes_left from public.profiles p), 1,
+          'nick_first_free: the first nickname, the same one again and a case change spend nothing');
 select ok(not has_column_privilege('authenticated', 'public.profiles', 'nickname', 'update'),
           'nick_no_write: clients cannot update the nickname column directly');
 
@@ -66,6 +71,9 @@ select throws_ok($$ select public.set_nickname('fuck_you') $$, 'JF014', null, 'n
 select throws_ok($$ select public.set_nickname('n1gger_x') $$, 'JF014', null, 'nick_slur: slur with a digit variant');
 select throws_ok($$ select public.set_nickname('fdp_99') $$, 'JF014', null, 'nick_whole: a short term as the whole nickname, digits ignored');
 
+set local role postgres;
+update public.profiles set nickname_changes_left = 100 where user_id = 'b0000000-0000-0000-0000-000000000002';
+set local role authenticated;
 create function pg_temp.refused(p_nicks text[]) returns text[] language plpgsql as $$
 declare
   v_nick text;
@@ -94,6 +102,27 @@ set local role authenticated;
 
 select pg_temp.as_user('c0000000-0000-0000-0000-000000000003');
 select throws_ok($$ select public.set_nickname('convidado') $$, 'JF015', null, 'nick_anon: guests cannot set a nickname');
+
+-- F-011 change limit: the first nickname is free, then one free change, then credits only
+select pg_temp.as_user('d0000000-0000-0000-0000-000000000004');
+select is(public.set_nickname('dani_1') ->> 'nicknameChangesLeft', '1', 'nick_limit_first: the first nickname keeps the free change');
+select is(public.set_nickname('dani_2') ->> 'nicknameChangesLeft', '0', 'nick_limit_spend: a change spends the free change');
+select throws_ok($$ select public.set_nickname('dani_3') $$, 'JF019', null, 'nick_limit_none: no change left refuses');
+select is((select p.nickname from public.profiles p), 'dani_2', 'nick_limit_none: the nickname stays unchanged');
+select is(public.set_nickname('dani_2') ->> 'nicknameChangesLeft', '0', 'nick_limit_same: the same nickname at 0 is accepted');
+select is(array(select k from jsonb_object_keys(public.set_nickname('dani_2')) k order by k collate "C"),
+          array['level', 'nickname', 'nicknameChangesLeft', 'totalPoints', 'wordsSolved'], 'set_nickname reply keys');
+set local role postgres;
+select is(private.credit_nickname_change('d0000000-0000-0000-0000-000000000004'), 1, 'nick_credit: a credit adds one change');
+select ok(not has_function_privilege('authenticated', 'private.credit_nickname_change(uuid)', 'execute'),
+          'nick_credit_private: clients cannot credit changes');
+set local role authenticated;
+select is(public.set_nickname('dani_3') ->> 'nickname', 'dani_3', 'nick_credit: the credited change works');
+
+select pg_temp.as_user('e0000000-0000-0000-0000-000000000005');
+select public.set_nickname('eva_1');
+select throws_ok($$ select public.set_nickname('dani_3') $$, 'JF013', null, 'nick_limit_taken: a taken name is refused');
+select is((select p.nickname_changes_left from public.profiles p), 1, 'nick_limit_taken: a refused name spends nothing');
 
 -- has_open_game follows the normal game
 select pg_temp.as_user('a0000000-0000-0000-0000-000000000001');
