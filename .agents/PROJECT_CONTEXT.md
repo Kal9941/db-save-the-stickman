@@ -21,7 +21,7 @@ Supabase database of the hangman game (`app-jogo-forca`): schema, RLS, game logi
 
 | Area | Qty | Scope | Notes |
 |---|---|---|---|
-| Migrations | 18 | `supabase/migrations` | R1-02 core schema · R1-04 game RPCs · F-002 words_solved · R1-03 words · S-001 QA players · R2 nickname · R2 daily · R2 rankings · R2 daily unavailable · R4 streak + weekly · S-003 QA streak helpers · F-010 nickname filter · S-004 QA email helpers · word batch 2 (these 14 on `prod`) · F-011 nickname changes · F-012 ranking periods · S-005 QA nickname changes · S-006 QA clear nickname — applied locally and on `dev` |
+| Migrations | 18 | `supabase/migrations` | R1-02 core schema · R1-04 game RPCs · F-002 words_solved · R1-03 words · S-001 QA players · R2 nickname · R2 daily · R2 rankings · R2 daily unavailable · R4 streak + weekly · S-003 QA streak helpers · F-010 nickname filter · S-004 QA email helpers · word batch 2 · F-011 nickname changes · F-012 ranking periods · S-005 QA nickname changes · S-006 QA clear nickname — applied locally, on `dev` and on `prod` (all 18 on `prod` 2026-12-18) |
 | pgTAP assertions | 328 | `supabase/tests` | `schema` 32 · `rls` 21 · `game_start` 17 · `game_guess` 35 · `game_hint` 17 · `game_get` 10 · `words` 7 · `qa_players` 24 · `nickname` 41 · `daily` 29 · `ranking` 18 · `ranking_periods` 20 · `streak` 30 · `qa_streak` 12 · `qa_email` 15 — green locally and on `dev` (2026-12-18) |
 | **Total tests** | **328** | | |
 | Word tooling (`node:test`) | 27 | `supabase/words/lib.test.js` | `node --test supabase/words/lib.test.js` (a directory argument fails on Node 26) |

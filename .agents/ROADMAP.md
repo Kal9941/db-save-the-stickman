@@ -6,7 +6,7 @@
 - **Current release:** R1 and the R2 db side are done on `dev` (R1 2026-12-11/12; R2 nickname, word of the day, rankings and Google linking 2026-12-13; history in `LOGS.md` §2). R4 db side (streak, milestone bonus, weekly ranking) on `dev` 2026-12-14 (`F-009`). Next: `R2-05` account deletion, when the app asks. Decisions D-13…D-19 are settled; the app mockups (`P0-02`) do not change tables.
 - **18 migrations · 328 pgTAP assertions** (328/328 green locally and on `dev`, 2026-12-18) — same source as `PROJECT_CONTEXT.md` §1.
 - **Queues:** `F-NNN` (§5): `F-010` done 2026-12-17, awaiting the app's Ack · `F-009` done 2026-12-14, acknowledged · `S-NNN` (§6): `S-003` done 2026-12-15, awaiting the suite's Ack · `B-NNN` opened by me (app §6): `B-008` done by the app and acknowledged (R4 contract, 2026-12-14). Closed requests: `LOGS.md` §1.
-- **Repository:** branch `master`, remote `origin` = private GitHub repo (first commit 2026-12-12). **Environment:** Supabase CLI via `npx supabase` (3.6.0); Docker 29.10.1 (down on 2026-12-14: start Docker Desktop before `supabase test db`); linked to `jogo-forca-dev` (sa-east-1); local and `dev` migrations in sync. `prod` (`jogo-forca-prod`) created 2026-12-17: 14 migrations applied (2026-12-18, word batch 2 + `S-004`; `B-009` to the app).
+- **Repository:** branch `master`, remote `origin` = private GitHub repo (first commit 2026-12-12). **Environment:** Supabase CLI via `npx supabase` (3.6.0); Docker 29.10.1 (down on 2026-12-14: start Docker Desktop before `supabase test db`); linked to `jogo-forca-dev` (sa-east-1); local and `dev` migrations in sync. `prod` (`jogo-forca-prod`) created 2026-12-17: all 18 migrations applied (2026-12-18, read-only check: 900 words, empty QA allow-lists, ranking baseline only; `B-009` to the app).
 
 ---
 
@@ -79,7 +79,7 @@
   - **`profiles.nickname_changes_left`** (int, not null, default 1), readable by the owner through the same `select` the app already does on `profiles` (`total_points, level, words_solved, has_open_game, nickname`). A change from a non-null nickname to a different one spends 1; at 0 → new error **`JF019`** `no nickname changes left` (order against the format, filter and unique checks is your call). The `set_nickname` reply adds `nicknameChangesLeft`.
   - **Credit function for R6-07:** `private.credit_nickname_change(p_user uuid)` (+1), not callable by clients; the purchase verification (Edge Function, later) will call it. Nothing client-facing for the purchase now.
   - **pgTAP:** first nickname keeps 1; change → 0; second change → `JF019` and the nickname is unchanged; same nickname at 0 → accepted, still 0; credit → 1 → change works; anonymous still `JF015`.
-- **Status:** done on 2026-12-18 — `20261218163320_f011_nickname_changes.sql` on `dev` (not `prod`); `nickname.test.sql` 28 → 41; contract in `PROJECT_CONTEXT.md` §8; same nickname ignoring case is free (uniqueness rule). App told in `B-011`. Not validated: the app flow on a device.
+- **Status:** done on 2026-12-18 — `20261218163320_f011_nickname_changes.sql` on `dev` and `prod`; `nickname.test.sql` 28 → 41; contract in `PROJECT_CONTEXT.md` §8; same nickname ignoring case is free (uniqueness rule). App told in `B-011`. Not validated: the app flow on a device.
 - **Ack:** 2026-12-18 (app: adopted in 0.7.2.1, `JF019` → paid dialog; suite `T-020`)
 
 - **ID:** `F-012`
@@ -94,7 +94,7 @@
   - **`ranking_history(p_period text)`** (new RPC, caller only): the caller's snapshots for that period, newest first, up to 30 / 12 / 12 rows, each `{periodStart, position, points, players}`; plus `best` (the best position, earliest on ties) — or the app derives it, your call.
   - Anonymous callers: `JF015` like the daily (the ranking screen is for accounts).
   - **pgTAP:** daily sums normal + daily games; tie by reach time; month boundary (last day 23:59 vs day 1 00:00 BRT); snapshot positions match `get_ranking` at the boundary; unseen → mark seen → empty; history limits. Then a `B-NNN` with the final contract.
-- **Status:** done on 2026-12-18 — `20261218163418_f012_ranking_periods.sql` on `dev` (not `prod`); `ranking.test.sql` 15 → 18, new `ranking_periods.test.sql` (20), weekly tie-break test in `streak.test.sql` now reach-first; 320/320 locally and on `dev`. Choices: lazy snapshots (no pg_cron), `overall` kept, `best` returned by the db, a lost game today ranks with 0 points. Contract in `PROJECT_CONTEXT.md` §8, sent in `B-011`.
+- **Status:** done on 2026-12-18 — `20261218163418_f012_ranking_periods.sql` on `dev` and `prod`; `ranking.test.sql` 15 → 18, new `ranking_periods.test.sql` (20), weekly tie-break test in `streak.test.sql` now reach-first; 320/320 locally and on `dev`. Choices: lazy snapshots (no pg_cron), `overall` kept, `best` returned by the db, a lost game today ranks with 0 points. Contract in `PROJECT_CONTEXT.md` §8, sent in `B-011`.
 - **Ack:** 2026-12-18 (app: adopted in 0.7.3.1, tabs Diário/Semanal/Mensal, turn card, history sheet; suite `T-021`)
 
 ## 6. Queue of requests from the Appium suite (`appium-jogo-forca`) — prefix `S-NNN`
@@ -105,7 +105,7 @@
 - **Date / origin:** 2026-12-18 · suite, app `T-020` (3): the first-choice nickname dialog (Home footer / Ranking / daily result, no "troca grátis" note) needs a signed-in account without a nickname; the suite's QA account always has one. Split from `S-005` (added after it was started).
 - **Request:** `qa_clear_nickname()` → sets the caller's nickname to null, QA accounts only (`private.test_players`), refuse on `prod`; the suite restores a name through `set_nickname` afterwards (first choice, free).
 - **Validate:** suite runs `T-020` (3) twice in a row on `dev`.
-- **Status:** done on 2026-12-18 — `20261218165028_s006_qa_clear_nickname.sql` on `dev` (not `prod`): `rpc qa_clear_nickname()` → no result, own nickname null, `JF009` non-QA; next `set_nickname` is a free first choice (tested); `qa_players.test.sql` 21 → 24; 328/328 locally and on `dev`. Not validated: the suite's `T-020` (3) runs.
+- **Status:** done on 2026-12-18 — `20261218165028_s006_qa_clear_nickname.sql` on `dev` and `prod`: `rpc qa_clear_nickname()` → no result, own nickname null, `JF009` non-QA; next `set_nickname` is a free first choice (tested); `qa_players.test.sql` 21 → 24; 328/328 locally and on `dev`. Not validated: the suite's `T-020` (3) runs.
 - **ID:** `S-005`
 - **Date / origin:** 2026-12-18 · suite, app `T-020` (R5-05 nickname limit, db `F-011`): spending the free nickname change is permanent, so the suite's QA account can run the change/paid-dialog scenarios only once, and the existing nickname scenarios (4.10, 4.12 save names through Settings / `set_nickname`) will hit the paid dialog from their second run.
 - **Request:** QA accounts only (`private.test_players`, same guard as `qa_reset_player`), refuse on `prod`:
@@ -114,7 +114,7 @@
   - `qa_clear_nickname()` → sets the caller's nickname to null, so the first-choice dialog (Home footer / Ranking / daily result, `T-020` (3)) can be reached by the signed-in QA account; restore through `set_nickname` (first choice, free).
   - Note: the suite's `QaAccountService.setNickname` (Givens of the nickname scenarios) also goes through `set_nickname`, so without the reset every run after the first gets `JF019`.
 - **Validate:** suite runs `T-020` (1)–(3) and 4.10/4.12 twice in a row on `dev`.
-- **Status:** done on 2026-12-18 — `20261218164700_s005_qa_nickname_changes.sql` on `dev` (not `prod`; QA allow-list empty there): `qa_reset_player` sets `nickname_changes_left = 1`; `rpc qa_set_nickname_changes(p_left)` (0–100) → the new value, `JF009` non-QA, `JF020` out of range; `qa_players.test.sql` 16 → 21; 325/325 locally and on `dev`. Not validated: the suite's `T-020` runs.
+- **Status:** done on 2026-12-18 — `20261218164700_s005_qa_nickname_changes.sql` on `dev` and `prod` (QA allow-list empty there): `qa_reset_player` sets `nickname_changes_left = 1`; `rpc qa_set_nickname_changes(p_left)` (0–100) → the new value, `JF009` non-QA, `JF020` out of range; `qa_players.test.sql` 16 → 21; 325/325 locally and on `dev`. Not validated: the suite's `T-020` runs.
 - **Ack:** 2026-12-18 (suite: adopted for `T-020` (1)–(2) and 4.10/4.12; `qa_clear_nickname` was added to the request after you started → split into `S-006`)
 - **ID:** `S-004`
 - **Date / origin:** 2026-12-18 · suite, app `T-018` (R5-03 email + password accounts, D-42) items (2)–(5): create account → 6-digit code, sign in, forgot password → code + new password, address already taken. The suite cannot read an email inbox (operator decision 2026-12-18: a QA helper in the db, not a real inbox).
