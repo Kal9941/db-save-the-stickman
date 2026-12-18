@@ -90,6 +90,7 @@
   - (B) a Send Email Hook on `dev` that stores codes (dashboard change by the operator; the hook replaces SMTP, so real emails stop on `dev` unless it also forwards them);
   - (C) no db helper: the suite uses `auth.admin.generateLink` with a `dev` service-role key kept in its git-ignored env.
   - Guard in every option: a QA address allow-list (domain/prefix) empty in migrations and filled only by a `supabase/dev/*` script, so `prod` always refuses. `qa_delete_email_account` is straightforward (same guard).
+- **Ack:** 2026-12-18 (suite: adopted; `T-018` (2)–(5) start once the operator puts the dedicated QA inbox in the suite's git-ignored `env.local.json` `qa.emailInbox`)
 - **ID:** `S-003`
 - **Date / origin:** 2026-12-15 · suite, app `T-013` (R4-01 streak) items (1) and (2): the positive streak paths cannot be reached by the suite.
 - **Request:** dev-only QA helpers, QA accounts only (`private.test_players`), like `qa_reset_player`:
