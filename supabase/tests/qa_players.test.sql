@@ -7,7 +7,7 @@ create extension if not exists pgtap with schema extensions;
 -- run as postgres with extensions in search_path, as on the local stack.
 set local search_path = public, extensions;
 
-select plan(16);
+select plan(24);
 
 -- Schema
 select col_default_is('public', 'words', 'test_only', 'false', 'words.test_only defaults to false');
@@ -72,6 +72,8 @@ select is(
   'PÉ-DE-MOLEQUE', 'then the second listed word'
 );
 
+update public.profiles set nickname_changes_left = 0 where user_id = 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee';
+
 -- Reset: points and level set, games cleared, the sequence restarts
 select set_config('request.jwt.claims', '{"sub": "eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee", "role": "authenticated"}', true);
 set local role authenticated;
@@ -92,6 +94,10 @@ select is(
   (select count(*)::int from public.games where user_id = 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee'), 0,
   'reset clears the player''s games'
 );
+select is(
+  (select nickname_changes_left from public.profiles where user_id = 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee'), 1,
+  'reset restores the free nickname change (S-005)'
+);
 select set_config('request.jwt.claims', '{"sub": "eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee", "role": "authenticated"}', true);
 set local role authenticated;
 insert into st select 'qa3', public.start_or_resume_game();
@@ -100,6 +106,24 @@ select is(
   (select w.word from public.games g join public.words w on w.id = g.word_id where g.id = (select (v ->> 'gameId')::bigint from st where k = 'qa3')),
   'JABUTICABA', 'after a reset the sequence restarts'
 );
+
+-- S-005: set the nickname changes left
+select set_config('request.jwt.claims', '{"sub": "eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee", "role": "authenticated"}', true);
+set local role authenticated;
+select is(public.qa_set_nickname_changes(0), 0, 'qa_set_nickname_changes returns the new value');
+select is((select p.nickname_changes_left from public.profiles p), 0, 'qa_set_nickname_changes sets the caller''s profile');
+select throws_ok('select public.qa_set_nickname_changes(-1)', 'JF020', null, 'a negative value gives JF020');
+select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000000ab", "role": "authenticated"}', true);
+select throws_ok('select public.qa_set_nickname_changes(1)', 'JF009', null, 'qa_set_nickname_changes refuses unlisted players');
+select throws_ok('select public.qa_clear_nickname()', 'JF009', null, 'qa_clear_nickname refuses unlisted players');
+set local role postgres;
+update public.profiles set nickname = 'qa_nome', nickname_changes_left = 0 where user_id = 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee';
+select set_config('request.jwt.claims', '{"sub": "eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee", "role": "authenticated"}', true);
+set local role authenticated;
+select public.qa_clear_nickname();
+select is((select p.nickname from public.profiles p), null, 'qa_clear_nickname clears the caller''s nickname (S-006)');
+select is(public.set_nickname('qa_nome_2') ->> 'nicknameChangesLeft', '0', 'after clearing, the next nickname is a free first choice');
+set local role postgres;
 
 -- Grants
 select ok(not has_function_privilege('anon', 'public.qa_reset_player(integer)', 'execute'), 'anon cannot execute qa_reset_player');
