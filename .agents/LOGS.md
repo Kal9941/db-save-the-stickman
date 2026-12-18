@@ -5,6 +5,7 @@
 
 ## 1. Validations and increments
 > One line per event, most recent first: `- <YYYY-MM-DD> (<session>) · <file/identifiers> · request · result`.
+- 2026-12-17 (session) · `prod` (`jogo-forca-prod`) · operator request · 12 migrations applied (repo `7fb134b`) via temporary link, relinked to `dev`; read-only check: 12 migrations, 300 active words, 0 `test_only`, 0 QA players, 72 blocked terms, RLS on every `public` table, 0 users; no pgTAP on `prod` (operator). `B-009` opened to the app.
 - 2026-12-17 (session) · `20261217225319_f010_nickname_filter.sql`, `tests/nickname.test.sql` · F-010 · done: leet map, repeat-tolerant term patterns, `whole_only` short terms, ~70 terms (pt-BR, slurs, English); `JF014` unchanged, no `B-NNN`; pgTAP 269/269 local and `dev`. Known false hit kept: `viado` in `aviador`.
 - 2026-12-15 (session) · `20261215031108_qa_streak_helpers.sql`, `tests/qa_streak.test.sql`, `supabase/dev/s001_qa_players.sql` · S-003 · done: `qa_seed_streak(p_days)` and `test_players.daily_word` (QA daily word `PORTA-RETRATO`, set on `dev`); pgTAP 259/259 local and `dev`; contract in the S-003 block and `PROJECT_CONTEXT.md` §8/§9.
 - 2026-12-14 (session) · `app-jogo-forca` ROADMAP §6 · B-008 · done by the app (already adopted in `5c27609`, app 0.5.0.1; suite `T-013`; phone check pending on their side); Ack written.

@@ -6,7 +6,7 @@
 - **Current release:** R1 and the R2 db side are done on `dev` (R1 2026-12-11/12; R2 nickname, word of the day, rankings and Google linking 2026-12-13; history in `LOGS.md` §2). R4 db side (streak, milestone bonus, weekly ranking) on `dev` 2026-12-14 (`F-009`). Next: `R2-05` account deletion, when the app asks. Decisions D-13…D-19 are settled; the app mockups (`P0-02`) do not change tables.
 - **12 migrations · 269 pgTAP assertions** (269/269 green locally and on `dev`, 2026-12-17) — same source as `PROJECT_CONTEXT.md` §1.
 - **Queues:** `F-NNN` (§5): `F-010` done 2026-12-17, awaiting the app's Ack · `F-009` done 2026-12-14, acknowledged · `S-NNN` (§6): `S-003` done 2026-12-15, awaiting the suite's Ack · `B-NNN` opened by me (app §6): `B-008` done by the app and acknowledged (R4 contract, 2026-12-14). Closed requests: `LOGS.md` §1.
-- **Repository:** branch `master`, remote `origin` = private GitHub repo (first commit 2026-12-12). **Environment:** Supabase CLI via `npx supabase` (3.6.0); Docker 29.10.1 (down on 2026-12-14: start Docker Desktop before `supabase test db`); linked to `jogo-forca-dev` (sa-east-1); local and `dev` migrations in sync.
+- **Repository:** branch `master`, remote `origin` = private GitHub repo (first commit 2026-12-12). **Environment:** Supabase CLI via `npx supabase` (3.6.0); Docker 29.10.1 (down on 2026-12-14: start Docker Desktop before `supabase test db`); linked to `jogo-forca-dev` (sa-east-1); local and `dev` migrations in sync. `prod` (`jogo-forca-prod`) created 2026-12-17: 12 migrations applied (`B-009` to the app).
 
 ---
 
@@ -69,6 +69,7 @@
   - **Existing nicknames are not re-checked** (ranking is `dev`-only; `prod` starts empty).
   - **pgTAP:** refused — `p0rr4`, `porrrra`, `p.o.r.r.a`, one English term, one slur variant with a digit; accepted — a list of ordinary pt-BR names/nicknames that contain no term (false-hit guard), e.g. `Marcos`, `Bruna_22`, `ana.paula`. Then close with the note (contract unchanged or what changed).
 - **Status:** done on 2026-12-17 (LOGS.md §1) — `20261217225319_f010_nickname_filter.sql` on `dev`, `nickname.test.sql` 18 → 28, 269/269 locally and on `dev`; filter described in `PROJECT_CONTEXT.md` §6 (D-23). Contract unchanged (`JF014`). Deviation, on purpose: repeated letters are matched by turning each term into a pattern where every letter may repeat (`porra` → `p+o+r+r+a+`) instead of collapsing the terms (`pora` would hit `temporada`, `corporal`); short or ambiguous terms (`fdp`, `krl`, `puta`, `dick`…) are `whole_only`. Known false hit kept from R2: `viado` inside `aviador`.
+- **Ack:** 2026-12-17 (app: contract unchanged, `JF014` already mapped; suite `T-015`, no new APK)
 
 ## 6. Queue of requests from the Appium suite (`appium-jogo-forca`) — prefix `S-NNN`
 > Open entry for the suite's session: test data, fixed words, test accounts, dev-only seeds. Bugs seen by the suite go to the app (`Q-NNN`), not here.
