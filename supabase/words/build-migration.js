@@ -1,13 +1,25 @@
-// Usage: node supabase/words/build-migration.js <words.json> <out.sql> — refuses an invalid pool.
+// Usage: node supabase/words/build-migration.js <words.json> <out.sql> [--per-difficulty N] [--exclude a.json[,b.json]]
+//   [--header 'line 1|line 2'] — refuses an invalid pool (same checks as validate.js).
+// R1-03: `build-migration.js r1-words.json <out>`; batch 2 (2026-12-18): `--per-difficulty 20 --exclude
+// r1-words.json,practice-words.json`.
 'use strict';
 const fs = require('node:fs');
+const path = require('node:path');
 const { validateWords, buildMigrationSql } = require('./lib.js');
 
-const list = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
-const errors = validateWords(list);
+const args = process.argv.slice(2);
+const opt = (name) => (args.includes(name) ? args[args.indexOf(name) + 1] : undefined);
+const load = (f) => {
+  const v = JSON.parse(fs.readFileSync(path.resolve(path.dirname(args[0]), f), 'utf8'));
+  return Array.isArray(v) ? v : v.words;
+};
+const list = JSON.parse(fs.readFileSync(args[0], 'utf8'));
+const exclude = (opt('--exclude') || '').split(',').filter(Boolean).flatMap((f) => load(f).map((e) => e.word));
+const errors = validateWords(list, { perDifficulty: Number(opt('--per-difficulty')) || undefined, exclude });
 if (errors.length) {
   for (const e of errors) console.error(e);
   process.exit(1);
 }
-fs.writeFileSync(process.argv[3], buildMigrationSql(list), 'utf8');
-console.log(`wrote ${process.argv[3]} (${list.length} words)`);
+const header = opt('--header') ? opt('--header').split('|').map((l) => `-- ${l}`) : undefined;
+fs.writeFileSync(args[1], buildMigrationSql(list, { header }), 'utf8');
+console.log(`wrote ${args[1]} (${list.length} words)`);

@@ -4,9 +4,9 @@
 
 ## 1. Status
 - **Current release:** R1 and the R2 db side are done on `dev` (R1 2026-12-11/12; R2 nickname, word of the day, rankings and Google linking 2026-12-13; history in `LOGS.md` §2). R4 db side (streak, milestone bonus, weekly ranking) on `dev` 2026-12-14 (`F-009`). Next: `R2-05` account deletion, when the app asks. Decisions D-13…D-19 are settled; the app mockups (`P0-02`) do not change tables.
-- **12 migrations · 269 pgTAP assertions** (269/269 green locally and on `dev`, 2026-12-17) — same source as `PROJECT_CONTEXT.md` §1.
+- **14 migrations · 284 pgTAP assertions** (284/284 green locally and on `dev`, 2026-12-18) — same source as `PROJECT_CONTEXT.md` §1.
 - **Queues:** `F-NNN` (§5): `F-010` done 2026-12-17, awaiting the app's Ack · `F-009` done 2026-12-14, acknowledged · `S-NNN` (§6): `S-003` done 2026-12-15, awaiting the suite's Ack · `B-NNN` opened by me (app §6): `B-008` done by the app and acknowledged (R4 contract, 2026-12-14). Closed requests: `LOGS.md` §1.
-- **Repository:** branch `master`, remote `origin` = private GitHub repo (first commit 2026-12-12). **Environment:** Supabase CLI via `npx supabase` (3.6.0); Docker 29.10.1 (down on 2026-12-14: start Docker Desktop before `supabase test db`); linked to `jogo-forca-dev` (sa-east-1); local and `dev` migrations in sync. `prod` (`jogo-forca-prod`) created 2026-12-17: 12 migrations applied (`B-009` to the app).
+- **Repository:** branch `master`, remote `origin` = private GitHub repo (first commit 2026-12-12). **Environment:** Supabase CLI via `npx supabase` (3.6.0); Docker 29.10.1 (down on 2026-12-14: start Docker Desktop before `supabase test db`); linked to `jogo-forca-dev` (sa-east-1); local and `dev` migrations in sync. `prod` (`jogo-forca-prod`) created 2026-12-17: 14 migrations applied (2026-12-18, word batch 2 + `S-004`; `B-009` to the app).
 
 ---
 
@@ -20,7 +20,7 @@
 ---
 
 ## 4. Open decisions
-- **Q-02** (final review, 2026-12-13): the word of the day uses the 100 medium words of the shared pool, one per day, never reused → pool empty around **2027-03** (from the first daily call on `dev`/`prod`); `daily_status` then answers `unavailable`. Decide before then: a daily-only pool or adding medium words (word generation cost: `AGENTS.md` §3.7).
+- **Q-02** (final review, 2026-12-13): the word of the day uses the 300 medium words of the shared pool (word batch 2, 2026-12-18), one per day, never reused → pool empty around **2027-10** (from the first daily call on `dev`/`prod`); `daily_status` then answers `unavailable`. Decide before then: a daily-only pool or adding medium words (word generation cost: `AGENTS.md` §3.7).
 - ~~Q-01~~ accepted by the operator on 2026-12-12: 10 categories × 30 words (10 per difficulty), delivered as R1-03.
 - ~~P-05~~ accepted by the operator on 2026-12-11: two Supabase projects, `dev` (development + Appium) and `prod`.
 
@@ -75,6 +75,21 @@
 > Open entry for the suite's session: test data, fixed words, test accounts, dev-only seeds. Bugs seen by the suite go to the app (`Q-NNN`), not here.
 
 ### Requests
+- **ID:** `S-004`
+- **Date / origin:** 2026-12-18 · suite, app `T-018` (R5-03 email + password accounts, D-42) items (2)–(5): create account → 6-digit code, sign in, forgot password → code + new password, address already taken. The suite cannot read an email inbox (operator decision 2026-12-18: a QA helper in the db, not a real inbox).
+- **Request:** dev-only QA helpers, test addresses only (e.g. a fixed QA domain/prefix such as `qa+<id>@…`, same guard spirit as `private.test_players`):
+  - `qa_last_email_code(p_email)` → the last 6-digit code issued for that address (signup confirmation and password recovery), or null; never for a non-test address.
+  - `qa_delete_email_account(p_email)` → removes that test auth user and its profile, so each run creates a fresh account (no growth in `dev`, no real address ever stored).
+  - Both refuse on `prod`; callable with the anon key + a QA guard like the other `qa_*` helpers.
+- **Validate:** suite writes the `T-018` (2)–(5) scenarios with a disposable test address per run, reads the code through the helper, deletes the account in the scenario's cleanup.
+- **Status:** done on 2026-12-18 — option (A) on `dev` and `prod` (`20261218115535_s004_qa_email_helpers.sql`, `qa_email.test.sql` 15, 284/284 locally and on `dev`; worst case ~1 s local, ~1.8 s on `dev`, anon timeout 3 s).
+  - `dev` allow-list = the operator's dedicated Gmail with plus addressing (`<account>+%@gmail.com`, only in git-ignored `supabase/dev/s004_qa_emails.local.sql`; the operator hands the account to the suite's env).
+  - End to end on `dev` via REST: code read (~0.9 s), `email_change` verified on the same user, password set, sign-in, delete `true`, non-test `JF018`. `prod` refuses (empty allow-list). Not validated: the suite's own run of `T-018`.
+  - App told in `B-010`. Finding:
+  - (A) recover the code by matching the stored hash against the 1,000,000 possible codes inside the helper (no dashboard change, real SMTP keeps working; depends on an Auth internal hashing format);
+  - (B) a Send Email Hook on `dev` that stores codes (dashboard change by the operator; the hook replaces SMTP, so real emails stop on `dev` unless it also forwards them);
+  - (C) no db helper: the suite uses `auth.admin.generateLink` with a `dev` service-role key kept in its git-ignored env.
+  - Guard in every option: a QA address allow-list (domain/prefix) empty in migrations and filled only by a `supabase/dev/*` script, so `prod` always refuses. `qa_delete_email_account` is straightforward (same guard).
 - **ID:** `S-003`
 - **Date / origin:** 2026-12-15 · suite, app `T-013` (R4-01 streak) items (1) and (2): the positive streak paths cannot be reached by the suite.
 - **Request:** dev-only QA helpers, QA accounts only (`private.test_players`), like `qa_reset_player`:
