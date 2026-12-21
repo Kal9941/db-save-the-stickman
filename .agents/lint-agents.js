@@ -13,7 +13,15 @@
  *    sub-items such as `P2-08.04` are ignored);
  *  - AGENTS.md or PROJECT_CONTEXT.md lack the "## Reading map" in the hot part;
  *  - two headings of the same level share the same number (e.g. two `### 3.3`), which makes `Grep '^### 3.3'` land on the wrong section;
- *  - a `{{...}}` placeholder is left unfilled (except with `--template`, used in the framework repository).
+ *  - a `{{...}}` placeholder is left unfilled (except with `--template`, used in the framework repository);
+ *  - request queues (`[R-QUEUE]`): a closed and acknowledged request is still in this repository's ROADMAP.md
+ *    (it belongs in LOGS.md §1); a request this repository opened elsewhere (results specs `"label|file|P|statuses"`
+ *    in AGENTS.md §6.4, read when the sibling repository is checked out next to this one) is closed with no Ack;
+ *    the queue summary in the ROADMAP.md hot part gives a status its block does not have, or (with a `**Queues**`
+ *    line) leaves out a pending request;
+ *  - ROADMAP.md §2/§4/§5 are not the backlog table / session rows / item details the skills cite, and AGENTS.md has
+ *    no `**ROADMAP map:**` line in its hot part saying where they are;
+ *  - a folder or skill path under `.agents/` or `.claude/` quoted in AGENTS.md does not exist.
  *
  * Legacy (pt-BR) names are accepted: `<!-- fim-quente -->`, `[QUENTE]` and "## Mapa de leitura".
  *
@@ -58,6 +66,29 @@ if (!fs.existsSync(DIR)) {
 const errors = [];
 const delivered = []; // { id, line } from LOGS.md §2
 const backlogRows = new Set(); // IDs in the ROADMAP.md backlog table (hot part)
+const docs = {}; // file → { lines, marker } (marker = index of the end-hot line, -1 when absent)
+const ROOT = path.dirname(DIR); // repository root: queue paths in AGENTS.md §6.4 and `.agents/…` paths are relative to it
+
+// Request queues (`[R-QUEUE]`): same status vocabulary as `skills/request-monitor/watch-queues.sh`.
+const CLOSING = ['done', 'refused', 'passed', 'passed-partially', 'failed'];
+const STATUSES = ['open', 'in-triage', 'in-progress', 'running', 'blocked', ...CLOSING];
+const PT_STATUS = {
+  aberto: 'open', aberta: 'open', 'em-triagem': 'in-triage', 'em-andamento': 'in-progress', feito: 'done', feita: 'done',
+  'concluído': 'done', 'concluída': 'done', recusado: 'refused', recusada: 'refused', passou: 'passed',
+  'passou-parcialmente': 'passed-partially', falhou: 'failed', bloqueado: 'blocked', bloqueada: 'blocked',
+};
+const RE_QUEUE_ID = /^- \*\*ID:\*\* `([A-Z]+)-(\d+)`/;
+const RE_QUEUE_STATUS = /^- \*\*(?:Status|Situação):\*\*\s*(.*)$/;
+const RE_QUEUE_ACK = /^- \*\*Ack:\*\*/;
+const RE_SPEC = /"([^"|]+)\|([^"|]+)\|([A-Z]+(?:,[A-Z]+)*)\|([a-z-]+(?:,[a-z-]+)*)"/g; // "label|file|PREFIXES|statuses"
+const RE_QUEUE_SUMMARY = /\*\*(Queues|Filas):?\*\*/;
+const RE_ROADMAP_MAP = /^\s*(?:[-*>]\s+)?\*\*(ROADMAP map|Mapa do ROADMAP):\*\*/; // a line of its own, not a mention
+// Section roles the generic skills cite by number (template numbering) and how to recognize them by title.
+const ROADMAP_ROLES = [
+  ['2', /backlog/i, 'backlog table'],
+  ['4', /session|sessão|uncommitted|não commitadas/i, 'uncommitted changes per session'],
+  ['5', /detail|detalhe/i, 'backlog item details'],
+];
 
 /** LOGS.md §1/§2: dated entries, newest first; §2 entries of at most 3 lines. */
 function checkLogs(f, lines) {
@@ -117,6 +148,129 @@ function hotSections(lines, start) {
   return chunks;
 }
 
+/** Known status at the start of `text` (`in triage (…)` → in-triage, `concluído em` → done), or null. */
+function statusOf(text) {
+  const m = text.toLowerCase().match(/^[\p{L} ]+/u);
+  const words = m ? m[0].trim().split(/\s+/) : [];
+  for (let n = Math.min(2, words.length); n >= 1; n--) {
+    const key = words.slice(0, n).join('-');
+    const st = PT_STATUS[key] || key;
+    if (STATUSES.includes(st)) return st;
+  }
+  return null;
+}
+
+/** Request blocks of a queue file: from a `- **ID:**` line to the next ID line or heading. */
+function queueBlocks(lines) {
+  const blocks = [];
+  let cur = null;
+  lines.forEach((l, i) => {
+    const id = l.match(RE_QUEUE_ID);
+    if (id) {
+      cur = { id: `${id[1]}-${id[2]}`, prefix: id[1], line: i + 1, status: null, ack: false };
+      blocks.push(cur);
+    } else if (RE_HEADING.test(l)) cur = null;
+    else if (cur) {
+      const st = l.match(RE_QUEUE_STATUS);
+      if (st && !cur.status) cur.status = statusOf(st[1]);
+      if (RE_QUEUE_ACK.test(l)) cur.ack = true;
+    }
+  });
+  return blocks;
+}
+
+/**
+ * `[R-QUEUE]`: (1) a closed and acknowledged request in this repository's queue must already be in LOGS.md §1;
+ * (2) a closed answer to a request this repository opened elsewhere (results spec in AGENTS.md §6.4) needs its Ack;
+ * (3) the queue summary in the ROADMAP.md hot part must match the blocks and name every pending one.
+ */
+function checkQueues() {
+  const roadmap = docs['ROADMAP.md'];
+  const agents = docs['AGENTS.md'];
+  if (!roadmap) return;
+  const known = new Map(); // ID → { block, where }
+  const readPrefixes = new Set(); // prefixes whose queue file was actually read
+  const pending = []; // { id, where } every request the summary must name
+  for (const b of queueBlocks(roadmap.lines)) {
+    known.set(b.id, { block: b, where: `ROADMAP.md:${b.line}` });
+    readPrefixes.add(b.prefix);
+    if (!b.ack) pending.push({ id: b.id, where: `ROADMAP.md:${b.line}` });
+    if (b.ack && CLOSING.includes(b.status)) errors.push(`ROADMAP.md:${b.line} — \`${b.id}\` is closed (${b.status}) and acknowledged: move it to LOGS.md §1 as 1 line and delete the block ([R-QUEUE])`);
+    else if (b.ack) errors.push(`ROADMAP.md:${b.line} — \`${b.id}\` has an Ack but is not closed (${b.status || 'no known status'}); the requester acknowledges only a closing status`);
+  }
+  if (agents && !TEMPLATE_MODE) {
+    const seen = new Set();
+    for (const m of agents.lines.join('\n').matchAll(RE_SPEC)) {
+      const [, , file, prefixes, statuses] = m;
+      const rel = file.trim().replace(/\\/g, '/');
+      if (rel === '.agents/ROADMAP.md' || seen.has(rel + prefixes)) continue; // own queue: checked above
+      seen.add(rel + prefixes);
+      const abs = path.resolve(ROOT, rel);
+      if (!fs.existsSync(abs)) continue; // sibling repository not checked out here (e.g. CI)
+      const wanted = prefixes.split(',');
+      const closing = statuses.split(',').filter((s) => CLOSING.includes(s));
+      const lines = fs.readFileSync(abs, 'utf8').replace(/\r\n/g, '\n').split('\n');
+      wanted.forEach((p) => readPrefixes.add(p));
+      for (const b of queueBlocks(lines)) {
+        if (!wanted.includes(b.prefix)) continue;
+        const where = `${rel}:${b.line}`;
+        known.set(b.id, { block: b, where });
+        if (!b.ack) pending.push({ id: b.id, where });
+        if (!b.ack && closing.includes(b.status)) errors.push(`${where} — \`${b.id}\` (opened by this repository) is closed (${b.status}) with no Ack: handle the result and add \`- **Ack:** YYYY-MM-DD\` to its block ([R-QUEUE])`);
+      }
+    }
+  }
+  if (roadmap.marker < 0) return;
+  const hot = roadmap.lines.slice(0, roadmap.marker);
+  const hotText = hot.join('\n');
+  hot.forEach((l, i) => {
+    for (const m of l.matchAll(/`([A-Z]+)-(\d+)`/g)) {
+      const id = `${m[1]}-${m[2]}`;
+      if (!readPrefixes.has(m[1])) continue;
+      const said = statusOf(l.slice(m.index + m[0].length).replace(/^\s+/, ''));
+      if (!said) continue;
+      const k = known.get(id);
+      if (k && k.block.status && said !== k.block.status) errors.push(`ROADMAP.md:${i + 1} — the summary says \`${id}\` is ${said}, but its block (${k.where}) says ${k.block.status}; update the summary`);
+      else if (!k && !CLOSING.includes(said)) errors.push(`ROADMAP.md:${i + 1} — the summary says \`${id}\` is ${said}, but it is in no queue any more; update the summary`);
+    }
+  });
+  if (!RE_QUEUE_SUMMARY.test(hotText)) return;
+  for (const { id, where } of pending) {
+    if (!hotText.includes(`\`${id}\``)) errors.push(`ROADMAP.md — \`${id}\` (${where}) is pending but missing from the queue summary in the hot part (**Queues**)`);
+  }
+}
+
+/** The skills cite ROADMAP.md sections by the template's numbers; a project numbered otherwise declares its map. */
+function checkRoadmapMap() {
+  const roadmap = docs['ROADMAP.md'];
+  const agents = docs['AGENTS.md'];
+  if (!roadmap || !agents) return;
+  const titles = new Map();
+  for (const l of roadmap.lines) {
+    const m = l.match(/^## (\d+)\.\s+(.*)$/);
+    if (m && !titles.has(m[1])) titles.set(m[1], m[2]);
+  }
+  const off = ROADMAP_ROLES.filter(([n, re]) => !re.test(titles.get(n) || '')).map(([n, , role]) => `§${n} is not the ${role}`);
+  if (!off.length) return;
+  const hot = agents.marker < 0 ? agents.lines : agents.lines.slice(0, agents.marker);
+  if (!hot.some((l) => RE_ROADMAP_MAP.test(l))) errors.push(`AGENTS.md — ROADMAP.md is numbered differently from the template (${off.join('; ')}): declare a \`**ROADMAP map:**\` line in the hot part of [R-SKILL] (§6) so the generic skills use the right sections`);
+}
+
+/**
+ * Folders and skill paths under `.agents/` or `.claude/` quoted in AGENTS.md must exist (where a skill lives).
+ * Plain files are not checked: locks or session files are created at run time and often quoted as "no `x.json`".
+ */
+function checkPaths() {
+  const agents = docs['AGENTS.md'];
+  if (!agents) return;
+  agents.lines.forEach((l, i) => {
+    for (const m of l.matchAll(/`(\.(?:agents|claude)\/[^`\s*<>{}|]*)`/g)) {
+      if (!m[1].endsWith('/') && !m[1].includes('/skills/')) continue;
+      if (!fs.existsSync(path.join(ROOT, m[1]))) errors.push(`AGENTS.md:${i + 1} — path \`${m[1]}\` does not exist in the repository; fix the path or remove the mention`);
+    }
+  });
+}
+
 for (const f of files) {
   const text = fs.readFileSync(path.join(DIR, f), 'utf8').replace(/\r\n/g, '\n');
   const lines = text.split('\n');
@@ -163,6 +317,7 @@ for (const f of files) {
     }
   }
   if (f === 'LOGS.md') checkLogs(f, lines);
+  docs[f] = { lines, marker: lines.findIndex((l) => MARKERS.includes(l)) };
 
   console.log(
     `${f.padEnd(20)} total ${String((text.length / 1024).toFixed(0)).padStart(4)} KB · hot ${hotKb === null ? '  —  ' : String(hotKb.toFixed(0)).padStart(3) + ' KB'} · ${lines.length} lines · longest line ${longest}`,
@@ -172,6 +327,10 @@ for (const f of files) {
 for (const { id, line } of delivered) {
   if (backlogRows.has(id)) errors.push(`ROADMAP.md — ${id} is delivered in LOGS.md §2 (line ${line}) but still in the backlog table; remove the row and its body`);
 }
+
+checkRoadmapMap();
+checkQueues();
+if (!TEMPLATE_MODE) checkPaths();
 
 if (errors.length) {
   console.error(`\n❌ docs:lint — ${errors.length} problem(s):`);

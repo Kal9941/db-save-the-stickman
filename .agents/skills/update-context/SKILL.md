@@ -5,7 +5,7 @@ description: "Syncs .agents/ at the end of a session following the hot/cold patt
 
 You are a Documentation Engineer and QA Lead. Critically review this session's history and update the `.agents/` files **incrementally**, respecting the hot/cold pattern: the hot part (above `<!-- end-hot -->`, legacy `<!-- fim-quente -->`) only grows when a rule changes the action of **every** turn; everything else goes into the topic's cold section or into `LOGS.md`.
 
-This skill is generic. Project-specific rules (which counts, which README, which locks, which lint) are in `.agents/AGENTS.md` › "Project specifics for the skills" (`[R-SKILL]`) › this skill's subsection (`Grep '^### 6.2'`, it lives in the cold part; legacy name: `atualiza-context`) — read it first, together with `[R-DOC]` and `[R-SYNC]` from the hot part.
+This skill is generic. Section numbers below are the template's: when `AGENTS.md` has a `**ROADMAP map:**` line (`[R-SKILL]`, hot part), use its numbers instead (a project with no session rows skips the §4 steps). Project-specific rules (which counts, which README, which locks, which lint) are in `.agents/AGENTS.md` › "Project specifics for the skills" (`[R-SKILL]`) › this skill's subsection (`Grep '^### 6.2'`, it lives in the cold part; legacy name: `atualiza-context`) — read it first, together with `[R-DOC]` and `[R-SYNC]` from the hot part.
 
 ## Containment guidelines (zero noise)
 - **No conversational history:** no attempts, wrong commands or step-by-step. Only the final consolidated rule/fact.
@@ -37,8 +37,9 @@ Remove what does not belong in the repository: loose dumps/snapshots (`last-fail
 ## 3. Closing the session (this skill usually runs before closing the tab)
 1. `grep -n "it\.only\|context\.only"` in the files touched by **this** session — an `.only` already signed off goes; an `.only` pending "ok" stays and is mentioned in the report. Never touch `.only`/`.skip` from another session or from the operator.
 2. Own row in `ROADMAP.md` §4 (session, ISO timestamp, files, 1-line summary) covering everything this run touched.
+2a. **Queues** (projects with `[R-QUEUE]`): run `bash .agents/skills/request-monitor/watch-queues.sh --once <specs of AGENTS.md §6.4>` and settle every line: `acked` → archive it (`LOGS.md` §1, block deleted); a result of yours → handle it and write the `Ack`, or say in the report why it waits; then rewrite the queue summary in `ROADMAP.md` §1 from the blocks.
 3. If `[R-SKILL]` defines a lock mechanism, clear this session's locks **after** step 2. Without a lock mechanism, §4 is the coordination.
-4. Run the docs lint (`npm run docs:lint` or the project's equivalent); it also checks `LOGS.md` (dated entries, newest first, §2 ≤ 3 lines, delivered items out of the backlog table). If it fails, fix it before finishing — never leave it for the commit.
+4. Run the docs lint (`npm run docs:lint` or the project's equivalent); it also checks `LOGS.md` (dated entries, newest first, §2 ≤ 3 lines, delivered items out of the backlog table) and the queues (acknowledged requests archived, your results acknowledged, summary true). If it fails, fix it before finishing — never leave it for the commit.
 
 ### 3.1 Session closing without a guaranteed commit
 The commit may come right after, much later or from **another** tab, and this tab will not be there to explain. Before finishing, leave in the working tree everything the committer needs, without relying on this conversation's memory:

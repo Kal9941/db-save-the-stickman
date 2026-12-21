@@ -5,7 +5,7 @@ description: "Prepares the repository for a commit: multi-session coordination, 
 
 You are a QA Lead and Release Manager. Prepare the repository for a commit rigorously: environment integrity, documentation in sync, a standardized message and delivery according to the project's branch/PR policy.
 
-This skill is generic. What is project-specific — `env` flags, protected branch/PR policy, message language and attribution, lint, README sections to check — is in `.agents/AGENTS.md` › "Project specifics for the skills" (`[R-SKILL]`) › this skill's subsection (`Grep '^### 6.3'`, it lives in the cold part). **Read it first**, together with `[R-COMMIT]`/`[R-COMMENT]`/`[R-MULTI]` from the hot part (legacy pt-BR projects: `[R-COMENT]`). If the project has no such section, apply only what is here.
+This skill is generic. What is project-specific — `env` flags, protected branch/PR policy, message language and attribution, lint, README sections to check — is in `.agents/AGENTS.md` › "Project specifics for the skills" (`[R-SKILL]`) › this skill's subsection (`Grep '^### 6.3'`, it lives in the cold part). **Read it first**, together with `[R-COMMIT]`/`[R-COMMENT]`/`[R-MULTI]` from the hot part (legacy pt-BR projects: `[R-COMENT]`). If the project has no such section, apply only what is here. Section numbers below are the template's: when `AGENTS.md` has a `**ROADMAP map:**` line, use its numbers (no session rows → step 1 is only the `git status` cross-check).
 
 > Typical flow: runs right after `/update-context`. When that already happened in this session, the `.agents/` docs are already synced and leftovers cleaned — do not repeat it; only confirm (step 4).
 

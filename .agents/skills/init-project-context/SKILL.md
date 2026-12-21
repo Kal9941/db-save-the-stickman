@@ -5,7 +5,7 @@ description: "Starts the project context by reading only the hot part of .agents
 
 You are opening a work session in this repository. Load the minimum that changes the next turn's action and nothing more: the rest is opened on demand, when the flow calls for it.
 
-This skill is generic. Everything project-specific (multi-tab session registration, environment flags, report format) lives in `.agents/AGENTS.md`, in the **"Project specifics for the skills"** section (`[R-SKILL]`), read in step 1. If the project has no such section, follow only what is here.
+This skill is generic. Everything project-specific (multi-tab session registration, environment flags, report format) lives in `.agents/AGENTS.md`, in the **"Project specifics for the skills"** section (`[R-SKILL]`), read in step 1. If the project has no such section, follow only what is here. Section numbers below are the template's: when `AGENTS.md` has a `**ROADMAP map:**` line, use its numbers.
 
 ## File convention (hot/cold pattern)
 - Each `.agents/` file has the `<!-- end-hot -->` marker alone on a line (legacy pt-BR projects: `<!-- fim-quente -->`). **Hot** = everything above it. **Cold** = everything below, with section numbering preserved, opened by `Grep` on the heading (`^### 3.3`) followed by `Read` from that line to the next heading.

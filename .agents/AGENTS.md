@@ -134,6 +134,8 @@ Operational discipline checklist, valid for **every** turn, whatever was asked.
 ## 6. Project specifics for the skills `[R-SKILL]`
 > Generic skills in `.agents/skills/`; `request-monitor` watches the queues (§6.4). `[R-SYNC]` = §1.5 · `[R-DOC]` = §0.1 · `[R-MULTI]` not applicable.
 
+**ROADMAP map:** backlog table §3 · item details §8 · session rows: none (single session; §4 = open decisions) · queues §5 (`F`), §6 (`S`) · release plan §2.
+
 ### 6.1 `init-project-context`
 1. Single session, no tab label.
 2. Besides the hot part, read `PROJECT_CONTEXT.md` §10.0 (`[HOT]`).
@@ -206,10 +208,10 @@ Operational discipline checklist, valid for **every** turn, whatever was asked.
 ### 6.4 `request-monitor` (cold: read by the skill itself)
 | Label | Direction | File (`ROADMAP.md` of…) | Prefixes | Statuses watched |
 |---|---|---|---|---|
-| incoming | app → here | `.agents/ROADMAP.md` §5 | `F` | `open,in-triage` |
-| incoming | suite → here | `.agents/ROADMAP.md` §6 | `S` | `open,in-triage` |
+| incoming | app → here | `.agents/ROADMAP.md` §5 | `F` | `open,in-triage,acked` |
+| incoming | suite → here | `.agents/ROADMAP.md` §6 | `S` | `open,in-triage,acked` |
 | results | here → app | `../app-jogo-forca/.agents/ROADMAP.md` §6 | `B` | `done,refused` |
-- Specs: `"incoming|.agents/ROADMAP.md|F,S|open,in-triage" "results|../app-jogo-forca/.agents/ROADMAP.md|B|done,refused"`.
+- Specs: `"incoming|.agents/ROADMAP.md|F,S|open,in-triage,acked" "results|../app-jogo-forca/.agents/ROADMAP.md|B|done,refused"`.
 - Handled on its own: a new/changed RPC, policy, index, seed or test data that follows a decision already taken, with no product/UX choice, no conflict with `[R-SEC]` (a request that weakens it is `refused` with the reason) and no external credential missing. Steps: `in triage` with the plan → pgTAP test first (allowed + denied) → migration → `supabase db reset && supabase test db` green → push to `dev`, never `prod` (`[R-ENV]`) → `PROJECT_CONTEXT.md` §7/§8/§9 → `done on YYYY-MM-DD` → if the app must adopt something, open a `B-NNN` (`[R-DBTOAPP]`); for an `S-NNN`, list the fixed data in `PROJECT_CONTEXT.md` §9.
 - Always asks the operator: everything else; never edit an item another session already triaged (comment instead).
 
