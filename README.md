@@ -36,7 +36,7 @@
 | `.agents/` | agent rules, context, roadmap and delivery log |
 
 ## 🏗️ Architecture
-The Android app (`app-save-the-stickman`, private repository) calls PostgREST RPCs with the user's JWT (anonymous guest sessions included). Every RPC is `security definer`, checks `auth.uid()`, and works on fully qualified names; helper logic lives in a `private` schema that no client role can reach. Clients only `select` their own rows where reading is allowed.
+The Android app ([`app-save-the-stickman`](https://github.com/Kal9941/app-save-the-stickman)) calls PostgREST RPCs with the user's JWT (anonymous guest sessions included). Every RPC is `security definer`, checks `auth.uid()`, and works on fully qualified names; helper logic lives in a `private` schema that no client role can reach. Clients only `select` their own rows where reading is allowed.
 
 ## 🧪 Test Distribution
 | Suite | Assertions | Covers |
@@ -72,7 +72,7 @@ npx supabase test db
 node --test supabase/words/lib.test.js
 ```
 
-On a public clone the database starts with no playable words (the word pool is private), so `words.test.sql` is absent (359 assertions run, all green) and the game RPCs answer `JF008` (no word available) until you insert words of your own; every other suite builds its own fixture words.
+On a public clone the database starts with no playable words (the word pool is private), so `words.test.sql` is absent (383 assertions run, all green) and the game RPCs answer `JF008` (no word available) until you insert words of your own; every other suite builds its own fixture words.
 
 ## 🔄 CI/CD
 No CI yet; the gates above run locally before every commit, and migrations reach the `dev` project only after a green local run.
