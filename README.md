@@ -2,11 +2,11 @@
 
 ![Supabase CLI](https://img.shields.io/badge/Supabase%20CLI-3.6.0-3FCF8E?style=for-the-badge&logo=supabase&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)
-![pgTAP](https://img.shields.io/badge/pgTAP-366%20assertions-2E7D32?style=for-the-badge)
+![pgTAP](https://img.shields.io/badge/pgTAP-390%20assertions-2E7D32?style=for-the-badge)
 ![RLS](https://img.shields.io/badge/RLS-default%20deny-B71C1C?style=for-the-badge)
 [![AI Governance](https://img.shields.io/badge/AI%20Governance-ACF-1B2A4A?style=for-the-badge)](#-ai-agent-governance-agents)
 
-> **393 tests** (366 pgTAP + 27 `node:test`) · Supabase (Postgres 17, RLS, `security definer` RPCs) · the database behind "Salve o Boneco": the hidden word, the score and the levels live here, never on the device.
+> **417 tests** (390 pgTAP + 27 `node:test`) · Supabase (Postgres 17, RLS, `security definer` RPCs) · the database behind "Salve o Boneco": the hidden word, the score and the levels live here, never on the device.
 
 > **Language Note:** code, docs and commits are in English; seed words and hints are pt-BR.
 
@@ -22,11 +22,13 @@
 | Word pool | 900 pt-BR words, 10 categories × 30 easy/30 medium/30 hard, each word's hints evaluated blind by an independent AI session. **Private:** the words, hints and their migrations are not in this repository, so it cannot be used to solve games; the tooling in `supabase/words/` is | `words.test.sql` (7 assertions, private) |
 | Anti-farm | a win scores 0 (`breakdown.noScore`) when faster than 3 s, on a word already won with points, or past 50 scored games a day | `anti_farm.test.sql` |
 | Offline practice pack | 150 more words (10 categories × 5/5/5) bundled in the app, never sharing a word with the online pool; hints evaluated blind in batches | `supabase/words/practice-words.json`, `validate.js --exclude` |
+| Account deletion | `delete_my_account()`: a signed-in player (guest or linked) deletes the account and every row tied to it at once (Play policy) | `account_deletion.test.sql` (16 assertions) |
+| Minimum app version | `game_rules.min_version_code`, readable by every client, written only by the operator: older APKs get a blocking update screen | `app_version.test.sql` (8 assertions) |
 
 ## 🔍 Code Tour
 | Path | What it holds |
 |---|---|
-| `supabase/migrations/` | schema + RLS, game RPCs, solved-words count, word seed, QA players (5 migrations, never edited once applied) |
+| `supabase/migrations/` | schema + RLS, game RPCs, rankings, streak, QA helpers, account deletion (22 migrations, 2 of them private; never edited once applied) |
 | `supabase/tests/` | pgTAP suites, one file per area |
 | `supabase/words/` | word pool tooling: validator, blind hint evaluator, migration generator, the pool and its evaluation records |
 | `docs/superpowers/` | design specs and implementation plans |
@@ -56,6 +58,8 @@ The Android app (`app-save-the-stickman`, private repository) calls PostgREST RP
 | `qa_streak.test.sql` | 12 | QA helpers: seeded streak history, fixed QA daily word |
 | `qa_email.test.sql` | 15 | QA email helpers: signed-in QA accounts only, last 6-digit code from the Auth hash, test account deletion, non-test addresses refused |
 | `anti_farm.test.sql` | 17 | anti-farm: too fast, repeated word, daily cap, stored reason, daily streak kept without bonus |
+| `account_deletion.test.sql` | 16 | account deletion: guest and linked, every own row gone (auth user, identity, profile, games, ranking history), nothing of others touched |
+| `app_version.test.sql` | 8 | minimum app version: readable by anon and signed-in clients, never writable by them |
 | `supabase/words/lib.test.js` | 27 | pool validation, evaluator scoring, SQL generation |
 
 ## ⚙️ Getting Started
@@ -88,15 +92,15 @@ Skills: `init-project-context`, `update-context`, `pre-commit`, `request-monitor
 ## 🔮 Roadmap
 
 * [x] **R1 — Core:** project setup (local stack, `dev` project, guest sign-ins), core schema + RLS, game RPCs, solved-words count, 300-word seed (900 since 2026-12-18).
-* [ ] **R2 — Launch:** Google login + guest linking (db side), nickname, word of the day and rankings done; account deletion pending.
+* [x] **R2 — Launch:** Google login + guest linking (db side), nickname, word of the day, rankings and account deletion.
 * [x] **R3 — Offline practice:** the 150-word practice pack the app bundles (private since 2026-12-18, like the online pool); nothing in the database.
 * [x] **R4 — Engagement:** daily streak with milestone bonus, weekly ranking (db side); since then daily/monthly rankings with turns and history, and a level that restarts every month (from 2027-01).
 
 ### ✅ Implemented
-R1-01 project setup · R1-02 core schema + RLS · R1-04 game RPCs · F-002 solved-words count · R1-03 word seed · R2-02 nickname · R2-03 word of the day · R2-04 rankings · R2-01 Google login (db side) · F-008 offline practice pack · R4-01 streak + weekly ranking · F-010 nickname filter · F-011 nickname change limit · F-012 daily/monthly rankings and turns · F-013 monthly level · email QA helpers · public hardening (anti-farm, private word pool).
+R1-01 project setup · R1-02 core schema + RLS · R1-04 game RPCs · F-002 solved-words count · R1-03 word seed · R2-02 nickname · R2-03 word of the day · R2-04 rankings · R2-01 Google login (db side) · F-008 offline practice pack · R4-01 streak + weekly ranking · F-010 nickname filter · F-011 nickname change limit · F-012 daily/monthly rankings and turns · F-013 monthly level · email QA helpers · public hardening (anti-farm, private word pool) · R2-05 / F-015 account deletion · F-014 minimum app version.
 
 ### ⬜ Pending
-R2-05 account deletion.
+Nothing on the db side; next items come from the app's requests.
 
 ---
 

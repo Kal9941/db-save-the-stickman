@@ -5,6 +5,7 @@
 
 ## 1. Validations and increments
 > One line per event, most recent first: `- <YYYY-MM-DD> (<session>) · <file/identifiers> · request · result`.
+- 2026-12-20 (session) · requests archived · F-014 (app R6-06) and F-015 (app R6-03, `R2-05`) · done: `game_rules.min_version_code` (1) and `delete_my_account()` on `dev` (390/390), not on `prod` yet; acknowledged by the app 2026-12-20.
 - 2026-12-18 (session) · `20261218193000_sec_public_hardening.sql`, `tests/anti_farm.test.sql`, `.gitignore`, `check-private.sh` · public hardening (operator) · red-team review (mine + subagent): anti-farm `noScore` (too_fast/repeat/daily_cap), S-004 helpers behind `private.require_test_player`, word pool private; history rewritten, re-authored to noreply, published as `Kal9941/db-save-the-stickman`; 366/366 local and `dev`; on `prod`; `B-013` done (app 0.7.6.1), Ack.
 - 2026-12-18 (session) · requests archived · F-013 (app R5-07) · done: monthly level, `20261218174548_f013_monthly_level.sql` on `dev`/`prod`, `pg_cron` `reset-month-points`; `B-012` done (app 0.7.4.1), acknowledged.
 - 2026-12-18 (session) · requests archived · F-011 (nickname change limit) and F-012 (daily/monthly rankings, turns, history) · done on `dev`/`prod`; `B-011` done (app 0.7.2.1/0.7.3.1), acknowledged.
@@ -41,6 +42,7 @@
 
 ## 2. Executive Delivery Log (most recent first)
 > A delivered item becomes ≤ 3 lines here (date, commit, result, what it covers).
+- 2026-12-20 · (uncommitted) · **R2-05 / F-015 account deletion + F-014 minimum app version** · `20261221013945_f015_delete_my_account.sql` (`delete_my_account()` → boolean, `JF001`; cascade from `auth.users`) and `20261221013941_f014_min_app_version.sql` (`game_rules.min_version_code`, 1) on `dev`; `account_deletion` 16 + `app_version` 8, 390/390 locally and on `dev`. Not on `prod`.
 - 2026-12-14 · (uncommitted) · **R4-01 / F-009 streak, milestone bonus and weekly ranking** · `20261215020317_r4_streak_weekly.sql` on `dev` (design approved by the operator): `streak_milestones`, snapshot `games.streak_days`/`streak_bonus` (backfilled), bonus after the ×2, `daily_status` `streak`/`nextMilestone`/`nextBonus`, `get_ranking('weekly')`; `streak.test.sql` (30); pgTAP 247/247 local and `dev`; app told in `B-008`.
 - 2026-12-14 · `3cddda0` · **F-008 offline practice pack** · `supabase/words/practice-words.json` (`version` 1): 150 pt-BR words, 10 R1 categories × 5/5/5, no migration; disjoint from the online pool and the QA words (`validate.js --exclude`, both ways). Blind check with Haiku in batches of 10 (operator: pilot of 20, then the rest): 150/150 passed after 2 rewrite rounds, 6 words replaced; ~100 calls. `validate.js`/`evaluate.js` gained `--per-difficulty`, `--exclude`, `--model`, `--batch`, `--limit`; `node:test` 27/27. App told in `B-007`.
 - 2026-12-13 · `9ba1604` · **S-002 anonymous rate limit + public-repo privacy** · operator set `dev` anonymous sign-ins to 300/hour (suite runs hit 30/hour); local config mirrors it. `.gitignore` widened and `.agents/check-private.sh` + `[R-PRIVATE]` added before making the repo public.
