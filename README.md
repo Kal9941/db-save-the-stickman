@@ -34,7 +34,7 @@
 | `.agents/` | agent rules, context, roadmap and delivery log |
 
 ## 🏗️ Architecture
-The Android app (`app-jogo-forca`) calls PostgREST RPCs with the user's JWT (anonymous guest sessions included). Every RPC is `security definer`, checks `auth.uid()`, and works on fully qualified names; helper logic lives in a `private` schema that no client role can reach. Clients only `select` their own rows where reading is allowed.
+The Android app (`app-save-the-stickman`, private repository) calls PostgREST RPCs with the user's JWT (anonymous guest sessions included). Every RPC is `security definer`, checks `auth.uid()`, and works on fully qualified names; helper logic lives in a `private` schema that no client role can reach. Clients only `select` their own rows where reading is allowed.
 
 ## 🧪 Test Distribution
 | Suite | Assertions | Covers |
