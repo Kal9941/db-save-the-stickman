@@ -5,6 +5,8 @@
 ![pgTAP](https://img.shields.io/badge/pgTAP-390%20assertions-2E7D32?style=for-the-badge)
 ![RLS](https://img.shields.io/badge/RLS-default%20deny-B71C1C?style=for-the-badge)
 [![AI Governance](https://img.shields.io/badge/AI%20Governance-ACF-1B2A4A?style=for-the-badge)](#-ai-agent-governance-agents)
+[![CI](https://img.shields.io/github/actions/workflow/status/Kal9941/db-save-the-stickman/ci.yml?branch=master&style=for-the-badge&label=CI)](https://github.com/Kal9941/db-save-the-stickman/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow?style=for-the-badge)](LICENSE)
 
 > **417 tests** (390 pgTAP + 27 `node:test`) · Supabase (Postgres 17, RLS, `security definer` RPCs) · the database behind "Salve o Boneco": the hidden word, the score and the levels live here, never on the device.
 
@@ -75,7 +77,7 @@ node --test supabase/words/lib.test.js
 On a public clone the database starts with no playable words (the word pool is private), so `words.test.sql` is absent (383 assertions run, all green) and the game RPCs answer `JF008` (no word available) until you insert words of your own; every other suite builds its own fixture words.
 
 ## 🔄 CI/CD
-No CI yet; the gates above run locally before every commit, and migrations reach the `dev` project only after a green local run.
+[GitHub Actions](.github/workflows/ci.yml) starts the local stack (database, Auth and REST), applies every migration from scratch and runs the pgTAP suites and the `node:test` tooling tests on every push to `master` and every pull request — the public-clone run described above. Migrations still reach the `dev` project only after a green local run.
 
 ## 🤖 AI Agent Governance (`.agents/`)
 Agent work follows the Agents Context Framework (ACF, DEV profile): rules, context, plan and history in four files, read hot/cold.
@@ -109,3 +111,5 @@ Nothing on the db side; next items come from the app's requests.
 * **LinkedIn:** [klismam-monteiro](https://www.linkedin.com/in/klismam-monteiro-17bb37201)
 * **GitHub:** [@Kal9941](https://github.com/Kal9941)
 * **Email:** [klismammonteiro1994@gmail.com](mailto:klismammonteiro1994@gmail.com)
+
+**License:** distributed under the MIT License — see [LICENSE](LICENSE).

@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  db-tests:
+    name: pgTAP + node:test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.7.0
+
+      # Database, Auth (auth.users, anonymous sign-ins) and REST only: every migration applied from scratch.
+      # The private word pool is not in the repository, so words.test.sql is absent here.
+      - name: Start the local stack
+        run: supabase start -x realtime,storage-api,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+
+      - name: pgTAP
+        run: supabase test db
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Word pool tooling (node:test)
+        run: node --test supabase/words/lib.test.js
