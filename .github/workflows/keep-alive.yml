@@ -1,0 +1,36 @@
+name: Keep alive
+
+# Supabase pauses free projects after about a week of low activity: one light read of a public config table per
+# project, every other day. The URL and the anon key of each project are repository secrets, never in the file.
+on:
+  schedule:
+    - cron: '17 9 */2 * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    name: ping ${{ matrix.project }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [DEV, PROD]
+    steps:
+      - name: Read game_rules
+        env:
+          SUPABASE_URL: ${{ secrets[format('{0}_SUPABASE_URL', matrix.project)] }}
+          SUPABASE_ANON_KEY: ${{ secrets[format('{0}_SUPABASE_ANON_KEY', matrix.project)] }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "::error::missing repository secret (URL or anon key)"
+            exit 1
+          fi
+          body=$(curl -sS --fail --max-time 30 --retry 3 --retry-all-errors --retry-delay 10 \
+            -H "apikey: $SUPABASE_ANON_KEY" \
+            "${SUPABASE_URL%/}/rest/v1/game_rules?select=min_version_code")
+          echo "$body"
+          # The database answered with the single config row, not just the API gateway
+          echo "$body" | grep -q '"min_version_code"'

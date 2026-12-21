@@ -2,13 +2,13 @@
 
 ![Supabase CLI](https://img.shields.io/badge/Supabase%20CLI-3.6.0-3FCF8E?style=for-the-badge&logo=supabase&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)
-![pgTAP](https://img.shields.io/badge/pgTAP-390%20assertions-2E7D32?style=for-the-badge)
+![pgTAP](https://img.shields.io/badge/pgTAP-380%20assertions-2E7D32?style=for-the-badge)
 ![RLS](https://img.shields.io/badge/RLS-default%20deny-B71C1C?style=for-the-badge)
 [![AI Governance](https://img.shields.io/badge/AI%20Governance-ACF-1B2A4A?style=for-the-badge)](#-ai-agent-governance-agents)
 [![CI](https://img.shields.io/github/actions/workflow/status/Kal9941/db-save-the-stickman/ci.yml?branch=master&style=for-the-badge&label=CI)](https://github.com/Kal9941/db-save-the-stickman/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow?style=for-the-badge)](LICENSE)
 
-> **417 tests** (390 pgTAP + 27 `node:test`) · Supabase (Postgres 17, RLS, `security definer` RPCs) · the database behind "Salve o Boneco": the hidden word, the score and the levels live here, never on the device.
+> **407 tests** (380 pgTAP + 27 `node:test`) · Supabase (Postgres 17, RLS, `security definer` RPCs) · the database behind "Salve o Boneco": the hidden word, the score and the levels live here, never on the device.
 
 > **Language Note:** code, docs and commits are in English; seed words and hints are pt-BR.
 
@@ -30,7 +30,7 @@
 ## 🔍 Code Tour
 | Path | What it holds |
 |---|---|
-| `supabase/migrations/` | schema + RLS, game RPCs, rankings, streak, QA helpers, account deletion (22 migrations, 2 of them private; never edited once applied) |
+| `supabase/migrations/` | schema + RLS, game RPCs, rankings, streak, QA helpers, account deletion (23 migrations, 2 of them private; never edited once applied) |
 | `supabase/tests/` | pgTAP suites, one file per area |
 | `supabase/words/` | word pool tooling: validator, blind hint evaluator, migration generator, the pool and its evaluation records |
 | `docs/superpowers/` | design specs and implementation plans |
@@ -58,7 +58,7 @@ The Android app ([`app-save-the-stickman`](https://github.com/Kal9941/app-save-t
 | `ranking_periods.test.sql` | 20 | closed periods: snapshots at 00:00 BRT, unseen turns, mark seen, history |
 | `streak.test.sql` | 30 | daily streak, milestone bonus after the ×2, weekly ranking window |
 | `qa_streak.test.sql` | 12 | QA helpers: seeded streak history, fixed QA daily word |
-| `qa_email.test.sql` | 15 | QA email helpers: signed-in QA accounts only, last 6-digit code from the Auth hash, test account deletion, non-test addresses refused |
+| `qa_email.test.sql` | 5 | the former QA email helpers are gone (email login hidden in the app; players link with Google only) |
 | `anti_farm.test.sql` | 17 | anti-farm: too fast, repeated word, daily cap, stored reason, daily streak kept without bonus |
 | `account_deletion.test.sql` | 16 | account deletion: guest and linked, every own row gone (auth user, identity, profile, games, ranking history), nothing of others touched |
 | `app_version.test.sql` | 8 | minimum app version: readable by anon and signed-in clients, never writable by them |
@@ -74,10 +74,10 @@ npx supabase test db
 node --test supabase/words/lib.test.js
 ```
 
-On a public clone the database starts with no playable words (the word pool is private), so `words.test.sql` is absent (383 assertions run, all green) and the game RPCs answer `JF008` (no word available) until you insert words of your own; every other suite builds its own fixture words.
+On a public clone the database starts with no playable words (the word pool is private), so `words.test.sql` is absent (373 assertions run, all green) and the game RPCs answer `JF008` (no word available) until you insert words of your own; every other suite builds its own fixture words.
 
 ## 🔄 CI/CD
-[GitHub Actions](.github/workflows/ci.yml) starts the local stack (database, Auth and REST), applies every migration from scratch and runs the pgTAP suites and the `node:test` tooling tests on every push to `master` and every pull request — the public-clone run described above. Migrations still reach the `dev` project only after a green local run.
+[GitHub Actions](.github/workflows/ci.yml) starts the local stack (database, Auth and REST), applies every migration from scratch and runs the pgTAP suites and the `node:test` tooling tests on every push to `master` and every pull request — the public-clone run described above. Migrations still reach the `dev` project only after a green local run. A second workflow, [keep-alive](.github/workflows/keep-alive.yml), reads one public config row of each hosted project every other day, so the free plan does not pause them.
 
 ## 🤖 AI Agent Governance (`.agents/`)
 Agent work follows the Agents Context Framework (ACF, DEV profile): rules, context, plan and history in four files, read hot/cold.
@@ -99,7 +99,7 @@ Skills: `init-project-context`, `update-context`, `pre-commit`, `request-monitor
 * [x] **R4 — Engagement:** daily streak with milestone bonus, weekly ranking (db side); since then daily/monthly rankings with turns and history, and a level that restarts every month (from 2027-01).
 
 ### ✅ Implemented
-R1-01 project setup · R1-02 core schema + RLS · R1-04 game RPCs · F-002 solved-words count · R1-03 word seed · R2-02 nickname · R2-03 word of the day · R2-04 rankings · R2-01 Google login (db side) · F-008 offline practice pack · R4-01 streak + weekly ranking · F-010 nickname filter · F-011 nickname change limit · F-012 daily/monthly rankings and turns · F-013 monthly level · email QA helpers · public hardening (anti-farm, private word pool) · R2-05 / F-015 account deletion · F-014 minimum app version.
+R1-01 project setup · R1-02 core schema + RLS · R1-04 game RPCs · F-002 solved-words count · R1-03 word seed · R2-02 nickname · R2-03 word of the day · R2-04 rankings · R2-01 Google login (db side) · F-008 offline practice pack · R4-01 streak + weekly ranking · F-010 nickname filter · F-011 nickname change limit · F-012 daily/monthly rankings and turns · F-013 monthly level · email QA helpers (removed 2026-12-20) · public hardening (anti-farm, private word pool) · R2-05 / F-015 account deletion · F-014 minimum app version.
 
 ### ⬜ Pending
 Nothing on the db side; next items come from the app's requests.

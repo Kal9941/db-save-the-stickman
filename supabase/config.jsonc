@@ -253,6 +253,8 @@
     "email": {
       // Allow/disallow the email provider. When false, users can't sign up or sign in with email.
       // To block new signups only, set enable_signup = false under [auth] instead.
+      // On for the QA account password sign-in only (app D-36/D-56, B-014): players link with Google only; on `dev`
+      // email sign-ups are off in the dashboard, on `prod` the provider is off. No SMTP.
       "enabled": true,
       // If enabled, a user will be required to confirm any email change on both the old, and new email
       // addresses. If disabled, only the new email is required to confirm.

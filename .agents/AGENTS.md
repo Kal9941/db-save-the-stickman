@@ -162,7 +162,7 @@ Operational discipline checklist, valid for **every** turn, whatever was asked.
 - Blocking checks: docs lint green; `supabase test db` green; `bash .agents/check-private.sh` OK.
 
 ### 1.2.1 Measurement and diagnostic techniques `[R-DIAG]` (cold)
-- (no lessons recorded yet — 1 line per lesson: symptom → cause → rule, date, ID)
+- Auth 500 `unexpected_failure` reported by the app (2026-12-20, F-016) → the real cause is only in the Auth logs → `npx supabase logs --remote --service auth --since 6h --search <request_id/error_id> --output-format json` (read-only) shows the upstream error (there: Gmail SMTP `535 BadCredentials`, account cancelled).
 
 ### 1.7 Inspection tools `[R-TOOLS]`
 | Tool | Use |
@@ -173,7 +173,7 @@ Operational discipline checklist, valid for **every** turn, whatever was asked.
 | Supabase dashboard (dev) | logs, auth users, RLS inspection |
 | `psql` on the local stack | `\d`, `EXPLAIN ANALYZE`, `set role authenticated` + `request.jwt.claims` to impersonate |
 | `supabase/words/*.js` | `validate.js <pool.json> [--per-difficulty N] [--exclude other.json]` (no AI; a pack `{version, words}` also accepted) · `build-migration.js <pool.json> <migration.sql>` · `evaluate.js` (blind hint check; `--model haiku --batch 10` = 4 calls per 10 words, `--limit N` for pilots; costly: see `[R-ARCH]` word pool) · tests `node --test supabase/words/lib.test.js` |
-| Supabase CLI in agent shells | always `< /dev/null` (`migration new` hung inside `$( )`, 2026-12-12) |
+| Supabase CLI in agent shells | always `< /dev/null`: `migration new` reads the SQL from stdin when it is not a TTY and hangs inside `$( )` or a pipe (2026-12-12, again 2026-12-20, Q-03) |
 | `.agents/check-private.sh` | `[R-PRIVATE]` pre-commit privacy check (tracked-but-ignored files, ignore coverage, secrets in the staged diff); exit 1 on any finding |
 | `supabase db query -f` | runs ONE command: wrap multi-statement scripts in a `do $$ … $$` block (S-001 dev script, 2026-12-12) |
 
@@ -194,6 +194,7 @@ Operational discipline checklist, valid for **every** turn, whatever was asked.
 | Derived scores (2026-12-14, F-009) | A value that depends on other games at finish time (streak, its bonus) is stored on the finished game as a snapshot, never recomputed on read: `private.game_state` rebuilds `breakdown` on every read, only `total` comes from the row. | a computed streak would change old breakdowns the next day |
 | Shared `dev` data (2026-12-14, F-009; 2026-12-18) | Remote pgTAP runs see real players' games of today: an assertion on a daily/weekly position counts only the existing rows that rank ahead under the same tie-break (`daily.test.sql` `pos_base`: perfect winners), or compares positions relatively. | `daily.test.sql` failed on `dev` twice |
 | Private word pool (2026-12-18) | Word migrations and `supabase/words/*.json` are git-ignored (public repo): a new word batch gets its paths in `.gitignore` and in the `check-private.sh` list before the first commit; tests build their own fixture words, never rely on the pool. | public hardening |
+| Account deletion (2026-12-20, F-015) | `delete_my_account()` deletes only the `auth.users` row and relies on cascades: every table holding a user's rows references `auth.users (id)` or `public.profiles (user_id)` `on delete cascade`, and `account_deletion.test.sql` counts the rows per table (`pg_temp.rows_of`) — a new user table is added there in the same migration | a table without the cascade would keep a deleted player's data (Play policy, D-50) |
 | QA data on `dev` (2026-12-12, S-001) | Pool tests count only `not test_only` words; pgTAP fixtures never reuse dev QA names (`Teste QA`, `BALÃO`, `PORTA-RETRATO`, `PÃO DE MEL`) because `test db --remote` runs against that data. QA powers are gated by `private.test_players`, empty in every migration; dev rows come only from `supabase/dev/*.sql`, real UUIDs never committed. | the first QA script run broke `words.test.sql` and collided with `schema.test.sql`'s `GUARDA-CHUVA` |
 
 ## 4. System heuristics `[R-UI]`
