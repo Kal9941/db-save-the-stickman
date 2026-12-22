@@ -10,7 +10,8 @@
 #   "in triage (…)" → in-triage · "done on 2026-12-12" → done · "refused: reason" → refused.
 #   pt-BR queues are read too: `- **Situação:**` and Portuguese statuses ("em triagem", "concluído em …", "recusado:",
 #   "passou parcialmente", "bloqueado"…) are reported as their English names, so a spec always lists English statuses.
-#   A block with a `- **Ack:**` line is reported as `acked`, whatever its status: list `acked` in the incoming spec
+#   A closed block (done, refused, passed, passed-partially, failed) with a dated `- **Ack:** YYYY-MM-DD` is reported as
+#   `acked`; `blocked` is not closed, so an Ack there changes nothing. List `acked` in the incoming spec
 #   (the owner archives it to LOGS.md §1); the requester's results spec stops seeing it once it has acknowledged.
 #   --once      print the current matches and exit (session start, or agents without a background watcher).
 #   --interval  seconds between polls (default 10).
@@ -60,9 +61,10 @@ scan() {
     # A block runs from its ID line to the next ID line or heading; it is reported when it ends, so an `Ack`
     # written below the status counts: an acknowledged block is reported as `acked` (owner: archive it), never
     # again as its closing status (the requester already handled it).
+    function closed(s) { return s ~ /^(done|refused|passed|passed-partially|failed)$/ }
     function flush() {
       if (id != "" && (pre in want_prefix) && st != "") {
-        out = acked ? "acked" : st
+        out = (acked && closed(st)) ? "acked" : st
         if (out in want_status) print label " " id ":" out
       }
       id = ""; st = ""; acked = 0
@@ -74,7 +76,7 @@ scan() {
       next
     }
     /^#/ { flush(); next }
-    /^- \*\*Ack:\*\*/ { if (id != "") acked = 1; next }
+    /^- \*\*Ack:\*\*[ \t]*[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]/ { if (id != "") acked = 1; next }
     /^- \*\*(Status|Situação):\*\*/ {
       if (id == "") next
       st = $0; sub(/^- \*\*(Status|Situação):\*\*[ \t]*/, "", st)

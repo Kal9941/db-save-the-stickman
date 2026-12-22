@@ -37,7 +37,7 @@ const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
 
-const ACF_VERSION = '2.6.0'; // template version this file belongs to; the AGENTS.md header must say the same
+const ACF_VERSION = '2.7.0'; // template version this file belongs to; the AGENTS.md header must say the same
 
 const args = process.argv.slice(2);
 const TEMPLATE_MODE = args.includes('--template');
@@ -86,7 +86,7 @@ const PT_STATUS = {
 };
 const RE_QUEUE_ID = /^- \*\*ID:\*\* `([A-Z]+)-(\d+)`/;
 const RE_QUEUE_STATUS = /^- \*\*(?:Status|Situação):\*\*\s*(.*)$/;
-const RE_QUEUE_ACK = /^- \*\*Ack:\*\*/;
+const RE_QUEUE_ACK = /^- \*\*Ack:\*\*\s*\d{4}-\d{2}-\d{2}/; // no date = not acknowledged yet
 const RE_SPEC = /"([^"|]+)\|([^"|]+)\|([A-Z]+(?:,[A-Z]+)*)\|([a-z-]+(?:,[a-z-]+)*)"/g; // "label|file|PREFIXES|statuses"
 const RE_QUEUE_SUMMARY = /\*\*(Queues|Filas):?\*\*/;
 const RE_ROADMAP_MAP = /^\s*(?:[-*>]\s+)?\*\*(ROADMAP map|Mapa do ROADMAP):\*\*/; // a line of its own, not a mention

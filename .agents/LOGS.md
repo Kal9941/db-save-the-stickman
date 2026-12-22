@@ -5,6 +5,7 @@
 
 ## 1. Validations and increments
 > One line per event, most recent first: `- <YYYY-MM-DD> (<session>) · <file/identifiers> · request · result`.
+- 2026-12-22 (acf) · `.agents/` · operator request · ACF v2.7.0: `ask-destructive.js` no longer asks when nothing is lost (temporary folders, build output, local database reset, text); `[R-DESTRUCT]` and `[R-QUEUE]` adjusted; docs lint green.
 - 2026-12-21 (session) · request archived · S-008 (suite, app `T-034`) · done: unseen closed ranking periods on demand, `qa_seed_turns()` on `dev` (`86dcc83`); acknowledged by the suite 2026-12-21.
 - 2026-12-21 (session) · `20261222011631_s008_qa_ranking_turns.sql`, `tests/qa_turns.test.sql` · `S-008` (suite, app `T-034`) · done: `qa_seed_turns()` on `dev`, not `prod`; 420/420 locally and on `dev`; not called through the API with the real QA account.
 - 2026-12-21 (acf) · `.agents/` · operator request · ACF v2.6.0: new common rules (`[R-RESULT]`, `[R-TESTGUARD]`, `[R-DESTRUCT]`, `[R-REUSE]`, `[R-DEPS]`), profile rules revised, `guards/` added; docs lint green.

@@ -22,7 +22,7 @@ The watcher reads both languages; specs always list the **English** statuses. Wh
 ## 1. Arm the watch
 1. Build one spec per queue from § 6.4: `"label|path/to/ROADMAP.md|PREFIXES|statuses"`.
    - **Incoming** (requests other repositories open **here**): statuses `open,in-triage,acked` (`acked` = a closed request of yours the requester acknowledged: archive it).
-   - **Results** (answers to requests **this** repository opened elsewhere): the closing statuses, e.g. `done,refused` or `passed,passed-partially,failed,blocked`. Once you write the `Ack`, the block stops showing up here.
+   - **Results** (answers to requests **this** repository opened elsewhere): the closing statuses, plus `blocked` where it applies, e.g. `done,refused` or `passed,passed-partially,failed,blocked`. Once you write the `Ack`, the block stops showing up here.
    - Use the `Specs:` line of § 6.4 as is when it exists (the docs lint reads the same line).
 2. Run `bash .agents/skills/request-monitor/watch-queues.sh --once <specs>`: every line it prints is **work to handle now** (it may have arrived while no watch was running).
 3. If the agent has a background watcher (e.g. Claude Code's `Monitor` tool), run the same command without `--once` there, with its longest timeout, and say in one line which task is watching. Only one watch per session: if one is already running, say so and do not open another.
@@ -44,8 +44,9 @@ Steps: `in triage` with the plan → read the real contract/code before touching
 
 **Result of a request this repository opened** — read the block and act on it:
 - `done` / `passed`: adopt or record it (re-run the scenario that motivated it, note "validated on YYYY-MM-DD" on the originating item);
-- `failed` / `passed-partially` / `blocked` / `refused`: handle what is left, or ask the operator if it changes scope;
-- then add `- **Ack:** YYYY-MM-DD` to the block in the other repository (the only line you write there). That Ack is what lets its owner archive it.
+- `failed` / `passed-partially` / `refused`: handle what is left, or ask the operator if it changes scope;
+- `blocked`: not closed, so **no `Ack`**: remove what blocks it (or ask the operator), say so in a comment line in the block, and wait for its closing status;
+- once a **closing** status is handled, add `- **Ack:** YYYY-MM-DD` to the block in the other repository (the only line you write there). That Ack is what lets its owner archive it.
 
 **Acknowledged (`acked`)** — a request in **this** repository's queue that is closed **and** has an `Ack`: archive it now, without asking: delete the block from `ROADMAP.md`, add 1 line to `LOGS.md` §1 (`<ID> (<origin>) · <status>: <result>`) and drop it from the queue summary in `ROADMAP.md` §1. The docs lint fails while it stays in the queue.
 
