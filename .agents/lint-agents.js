@@ -25,7 +25,8 @@
  *  - drift (`[R-FRESH]`): the ACF version in the AGENTS.md header is not this linter's; the ROADMAP.md header is older than
  *    the newest LOGS.md entry; a session row (ROADMAP.md §4) has nothing left to commit (not checked on CI); the hot part
  *    of ROADMAP.md waits for a request that is already closed or archived; an anchor the skills depend on is missing;
- *    the repository has GitHub workflows and none runs this lint.
+ *    the repository has GitHub workflows and none runs this lint;
+ *  - AGENTS.md has no `**Merge policy:**` line (§6.3), which `init-project-context` asks the operator for.
  *
  * Legacy (pt-BR) names are accepted: `<!-- fim-quente -->`, `[QUENTE]` and "## Mapa de leitura".
  *
@@ -37,7 +38,7 @@ const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
 
-const ACF_VERSION = '2.7.0'; // template version this file belongs to; the AGENTS.md header must say the same
+const ACF_VERSION = '2.8.0'; // template version this file belongs to; the AGENTS.md header must say the same
 
 const args = process.argv.slice(2);
 const TEMPLATE_MODE = args.includes('--template');
@@ -101,6 +102,7 @@ const RE_ACF_VERSION = /\*\*(?:ACF template|Template ACF):\*\*\s*v(\d+\.\d+\.\d+
 const RE_UPDATED = /\*\*(?:Updated|Atualizado):\*\*\s*(\d{4}-\d{2}-\d{2})/;
 const RE_WAITS = /\b(?:waits? for|waiting for|aguarda(?:ndo)?|espera(?:ndo)?)\s+`([A-Z]+)-(\d+)`/gi;
 const REQUIRED_ANCHORS = ['R-DOC', 'R-SYNC', 'R-DIAG', 'R-ONLY', 'R-COUNT', 'R-SKILL']; // cited by the session skills
+const RE_MERGE_POLICY = /^\s*(?:[-*]\s+)?\*\*(?:Merge policy|Política de merge):\*\*[ \t]*\S/;
 const HEADER_LINES = 10;
 
 /** LOGS.md §1/§2: dated entries, newest first; §2 entries of at most 3 lines. */
@@ -307,6 +309,7 @@ function checkFreshness() {
       const v = agents.lines[i].match(RE_ACF_VERSION)[1];
       if (v !== ACF_VERSION) errors.push(`AGENTS.md:${i + 1} — the header says ACF v${v}, but this linter is v${ACF_VERSION}; follow the CHANGELOG between them and update linter, skills and header together`);
     }
+    if (!agents.lines.some((l) => RE_MERGE_POLICY.test(l))) errors.push('AGENTS.md — no `**Merge policy:**` line in §6.3; ask the operator (`auto-on-green`, `manual` or their own rule) and record it');
     const text = agents.lines.join('\n');
     for (const a of REQUIRED_ANCHORS) {
       if (!new RegExp(`\\b${a}(?![A-Z-])`).test(text)) errors.push(`AGENTS.md — rule \`[${a}]\` is missing; the session skills cite it (copy it from the template or name the equivalent rule next to it)`);

@@ -45,14 +45,18 @@ This skill is generic. What is project-specific — `env` flags, protected branc
 ```
 
 ## 6. Branch, push and PR
-- Follow the `[R-SKILL]` policy. Default when it says nothing else: **a new branch per PR**, named after the scope (`<type>/<short-name>`), even if the current branch is already a feature branch; never commit directly to the main branch.
+- Follow the `[R-SKILL]` policy. Default when it says nothing else: **a new branch per PR**, named after the scope (`<type>/<short-name>`), never a commit directly on the main branch. A large feature already in progress keeps its own feature branch until it is complete.
 - Run in sequence, without pausing in between (the operator authorized it by invoking the skill):
   ```bash
   git checkout -b <type>/<short-name>
   git push -u origin <type>/<short-name>
   gh pr create --base <main> --head <type>/<short-name> --title "<commit title>"
   ```
-  PR body = the same level of detail as the commit message. Merging is manual, by the operator.
+  PR body = the same level of detail as the commit message.
+- **Merge** by the `**Merge policy:**` line of §6.3 (legacy: `**Política de merge:**`; no line → ask the operator and record the answer):
+  - `auto-on-green`: watch the checks (`gh pr checks <n> --watch`). All green, no conflict and no pending review or question → `gh pr merge <n> --squash --delete-branch`, then update the local main branch. Red → fix it or report it, never merge. **No check at all on the PR** → ask the operator to approve the merge; no CI is not a green CI.
+  - `manual`: stop at the open PR and say it waits for the operator.
+  - the operator's own rule: follow it as written.
 - Report the PR number and URL.
 
 ## Output (in the operator's language)
@@ -61,4 +65,4 @@ This skill is generic. What is project-specific — `env` flags, protected branc
 3. **Documentation:** lint OK; README checked (counts per suite and total; new sections).
 4. **Isolation:** no `.only`; leftovers.
 5. **Commit message** suggested/applied.
-6. **Branch/PR:** branch name, PR number and URL.
+6. **Branch/PR:** branch name, PR number and URL; merged, or what it waits for.

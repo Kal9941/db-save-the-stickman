@@ -1,4 +1,4 @@
-# PROJECT_CONTEXT.md — Master Architecture and Domain Context · bd-jogo-forca
+# PROJECT_CONTEXT.md — Master Architecture and Domain Context · db-save-the-stickman
 
 > **Updated:** 2026-12-21 · Working rules: `AGENTS.md` · Status, backlog and queues: `ROADMAP.md` · History: `LOGS.md`.
 > **How to read:** hot up to `<!-- end-hot -->` (§1–§5) plus §10.0 `[HOT]`; the rest is cold, opened on demand through the **Map** below. Numbering preserved.
@@ -17,7 +17,7 @@
 ---
 
 ## 1. Overview and Canonical Count
-Supabase database of the hangman game (`app-jogo-forca`): schema, RLS, game logic in `security definer` RPCs, versioned pt-BR word seed. No own backend: the app talks to Supabase directly, so this repo is the security boundary (`AGENTS.md` `[R-SEC]`). Product decisions: `app-jogo-forca/.agents/ROADMAP.md` §8 `P0-01`.
+Supabase database of the hangman game (`app-save-the-stickman`): schema, RLS, game logic in `security definer` RPCs, versioned pt-BR word seed. No own backend: the app talks to Supabase directly, so this repo is the security boundary (`AGENTS.md` `[R-SEC]`). Product decisions: `app-save-the-stickman/.agents/ROADMAP.md` §8 `P0-01`.
 
 | Area | Qty | Scope | Notes |
 |---|---|---|---|
@@ -35,7 +35,7 @@ Supabase database of the hangman game (`app-jogo-forca`): schema, RLS, game logi
 
 ## 3. Directory Structure
 ```text
-bd-jogo-forca/
+db-save-the-stickman/
 ├── .agents/          ACF memory + generic skills + lint + check-private.sh (public-repo privacy check)
 ├── .github/workflows/ ci.yml (pgTAP + node:test) · keep-alive.yml (reads `game_rules` on `dev` and `prod` every other day, against the free-plan pause)
 ├── .agents/skills/request-monitor/  ACF queue watch (§6.4 of AGENTS.md)
