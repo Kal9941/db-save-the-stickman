@@ -5,7 +5,8 @@
 
 ## 1. Validations and increments
 > One line per event, most recent first: `- <YYYY-MM-DD> (<session>) · <file/identifiers> · request · result`.
-- 2026-12-21 (session) · `20261221221313_s007_qa_disposable_account.sql`, `tests/qa_disposable.test.sql`, `dev/s007_qa_disposable.sql` · `S-007` (operator chose the RPC) · `qa_recreate_account()` on `dev`, not `prod`; 404/404 locally and on `dev`; two full API cycles with real password sign-in on the local stack; waiting for the suite.
+- 2026-12-21 (session) · request archived · S-007 (suite, app `T-031`) · done: disposable signed-in account, `qa_recreate_account()` on `dev` (`124f75d`); acknowledged by the suite 2026-12-21.
+- 2026-12-21 (session) · `20261221221313_s007_qa_disposable_account.sql`, `tests/qa_disposable.test.sql`, `dev/s007_qa_disposable.sql` · `S-007` (operator chose the RPC) · `qa_recreate_account()` on `dev`, not `prod`; 404/404 locally and on `dev`; two full API cycles with real password sign-in on the local stack.
 - 2026-12-21 (session) · `B-009` (to the app, `prod` environment) · done: app 0.9.0.1 smoke green on `prod` as a guest (sign-in, minimum version, full game, `delete_my_account`), acknowledged; Google sign-in on `prod` not validated (app `R6-01`).
 - 2026-12-21 (session) · `.github/workflows/keep-alive.yml` · operator request · light read of `game_rules` on `dev` and `prod` every other day; its shell step run locally against both (exit 0) and without secrets (exit 1); 4 repository secrets set, first GitHub run green on both (`94457b9`).
 - 2026-12-21 (session) · `prod` (`jogo-forca-prod`) · operator request (activity, so Supabase does not pause the project) · F-014, F-015 and Q-03 migrations applied with `db push --remote=<ref>` (repo stays linked to `dev`); read-only check: 23/23 in sync, `min_version_code` 1, `delete_my_account()` for `authenticated` only, QA email helpers gone, 900 active words; no pgTAP on `prod`.

@@ -1,13 +1,13 @@
 # ROADMAP.md — Status, Release Plan, Backlog and Queues · bd-jogo-forca
 
-> **Updated:** 2026-12-14 · **How to read:** hot up to `<!-- end-hot -->` — §1 status, §3 backlog table, §4 open decisions. Cold: §2 release plan, §5 `F-NNN` queue (from the app), §6 `S-NNN` queue (from the Appium suite), §8 item bodies. History: `LOGS.md`.
+> **Updated:** 2026-12-21 · **How to read:** hot up to `<!-- end-hot -->` — §1 status, §3 backlog table, §4 open decisions. Cold: §2 release plan, §5 `F-NNN` queue (from the app), §6 `S-NNN` queue (from the Appium suite), §8 item bodies. History: `LOGS.md`.
 
 ## 1. Status
 - **Current release:** R1 and the R2 db side are done on `dev` (R1 2026-12-11/12; R2 nickname, word of the day, rankings and Google linking 2026-12-13; history in `LOGS.md` §2). R4 db side (streak, milestone bonus, weekly ranking) on `dev` 2026-12-14 (`F-009`). R6 db side 2026-12-20: `F-014` minimum app version, `F-015`/`R2-05` account deletion on `dev`. Decisions D-13…D-19 are settled; the app mockups (`P0-02`) do not change tables.
 - **24 migrations (2 private) · 404 pgTAP assertions** (404/404 green locally and on `dev`, 2026-12-21)
 - Public hardening (operator 2026-12-18, before the repo goes public): red-team review (mine + an independent subagent) → anti-farm migration `20261218193000_sec_public_hardening.sql` on `dev` and `prod`, QA email helpers for signed-in QA accounts only, word pool private (git-ignored: 2 migrations, `words.test.sql`, `supabase/words/*.json`, `docs/words/`), history rewritten without it, commits re-authored to the GitHub noreply address, published as the new public repo `Kal9941/db-save-the-stickman`; `B-013` done by the app (0.7.6.1), acknowledged.
   - Not done (low): `guess_letter`/`use_hint` lock the row by id before checking the owner; daily-word sharing between two accounts is inherent. — same source as `PROJECT_CONTEXT.md` §1.
-- **Queues:** `F-NNN` (§5): none open · `S-NNN` (§6): `S-007` (disposable signed-in account) done 2026-12-21, waiting for the suite's Ack (F-009…F-013, S-003…S-006 archived 2026-12-18; F-014…F-016 archived 2026-12-20) · `B-NNN` opened by me (app §6): `B-007`, `B-008`, `B-010`…`B-013` done and acknowledged; `B-009` (`prod` environment) done 2026-12-21, acknowledged (Google sign-in on `prod` still open in the app's `R6-01`) · `B-014` (email login dropped) done (app 0.7.7.3, D-56), acknowledged. Closed requests: `LOGS.md` §1.
+- **Queues:** `F-NNN` (§5): none open · `S-NNN` (§6): none open (F-009…F-013, S-003…S-006 archived 2026-12-18; F-014…F-016 archived 2026-12-20; S-007 archived 2026-12-21) · `B-NNN` opened by me (app §6): `B-007`, `B-008`, `B-010`…`B-013` done and acknowledged; `B-009` (`prod` environment) done 2026-12-21, acknowledged (Google sign-in on `prod` still open in the app's `R6-01`) · `B-014` (email login dropped) done (app 0.7.7.3, D-56), acknowledged. Closed requests: `LOGS.md` §1.
 - **Repository:** branch `master`, remote `origin` = public GitHub repo `Kal9941/db-save-the-stickman` (history rewritten 2026-12-18 without the private word pool; the old private repo was deleted).
   - **Environment:** Supabase CLI via `npx supabase` (3.6.0); Docker 29.10.1 (down on 2026-12-14: start Docker Desktop before `supabase test db`); linked to `jogo-forca-dev` (sa-east-1); local and `dev` migrations in sync (24, 2026-12-21), `prod` has the first 23. `prod` (`jogo-forca-prod`) created 2026-12-17: first 23 migrations applied (F-014/F-015/Q-03 on 2026-12-21, operator request; next ones only when the operator asks) (read-only check: 900 words, empty QA allow-lists, ranking baseline only at that check; the app's `prod` smoke ran on 2026-12-21, `B-009`).
 
@@ -59,14 +59,6 @@
 > Open entry for the suite's session: test data, fixed words, test accounts, dev-only seeds. Bugs seen by the suite go to the app (`Q-NNN`), not here.
 
 ### Requests
-- **ID:** `S-007`
-- **Date / origin:** 2026-12-21 · suite, app `T-031` item 2 (account deletion, `F-015`).
-- **Request:** on `dev`, a disposable **signed-in** (non-anonymous) account the suite can delete through the app and get again on every run, without touching the shared QA account. Sign-ups are off and the `S-004` helpers are gone, so the suite cannot create one. Suggestion: a second allow-listed QA account plus a way for the main QA account to recreate it (same email and password) after `delete_my_account()`; the mechanism is yours to choose. Credentials only in the suite's `env.local.json`.
-- **Validate:** app signed in with it → "Apagar conta" → "Conta apagada.", guest on Home, no `profiles` row left (the suite needs a way to check it); the next run signs in with it again.
-- **Status:** done on 2026-12-21 — RPC `qa_recreate_account()` on `dev` (operator chose a migration; contract in `PROJECT_CONTEXT.md` §8, steps and address in §9).
-  - Call it signed in as the main QA account: it recreates `qa-disposable@example.com` with that account's own password and answers `{email, hadUser, hadProfile}` about before the call, so calling it after the deletion is the check (both `false`).
-  - Validated: pgTAP 404/404 locally and on `dev`; on the local stack, two full cycles through the API (password sign-in, game, `delete_my_account`, sign-in refused, recreate). **Not validated:** password sign-in with it on `dev` and the app's screens (yours).
-
 (closed and acknowledged requests are in `LOGS.md` §1)
 
 ## 8. Backlog item details

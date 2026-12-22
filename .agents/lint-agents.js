@@ -21,7 +21,11 @@
  *    line) leaves out a pending request;
  *  - ROADMAP.md §2/§4/§5 are not the backlog table / session rows / item details the skills cite, and AGENTS.md has
  *    no `**ROADMAP map:**` line in its hot part saying where they are;
- *  - a folder or skill path under `.agents/` or `.claude/` quoted in AGENTS.md does not exist.
+ *  - a folder or skill path under `.agents/` or `.claude/` quoted in AGENTS.md does not exist;
+ *  - drift (`[R-FRESH]`): the ACF version in the AGENTS.md header is not this linter's; the ROADMAP.md header is older than
+ *    the newest LOGS.md entry; a session row (ROADMAP.md §4) has nothing left to commit (not checked on CI); the hot part
+ *    of ROADMAP.md waits for a request that is already closed or archived; an anchor the skills depend on is missing;
+ *    the repository has GitHub workflows and none runs this lint.
  *
  * Legacy (pt-BR) names are accepted: `<!-- fim-quente -->`, `[QUENTE]` and "## Mapa de leitura".
  *
@@ -31,6 +35,9 @@
  */
 const fs = require('fs');
 const path = require('path');
+const { spawnSync } = require('child_process');
+
+const ACF_VERSION = '2.5.0'; // template version this file belongs to; the AGENTS.md header must say the same
 
 const args = process.argv.slice(2);
 const TEMPLATE_MODE = args.includes('--template');
@@ -89,6 +96,12 @@ const ROADMAP_ROLES = [
   ['4', /session|sessão|uncommitted|não commitadas/i, 'uncommitted changes per session'],
   ['5', /detail|detalhe/i, 'backlog item details'],
 ];
+
+const RE_ACF_VERSION = /\*\*(?:ACF template|Template ACF):\*\*\s*v(\d+\.\d+\.\d+)/;
+const RE_UPDATED = /\*\*(?:Updated|Atualizado):\*\*\s*(\d{4}-\d{2}-\d{2})/;
+const RE_WAITS = /\b(?:waits? for|waiting for|aguarda(?:ndo)?|espera(?:ndo)?)\s+`([A-Z]+)-(\d+)`/gi;
+const REQUIRED_ANCHORS = ['R-DOC', 'R-SYNC', 'R-DIAG', 'R-ONLY', 'R-COUNT', 'R-SKILL']; // cited by the session skills
+const HEADER_LINES = 10;
 
 /** LOGS.md §1/§2: dated entries, newest first; §2 entries of at most 3 lines. */
 function checkLogs(f, lines) {
@@ -192,7 +205,7 @@ function checkQueues() {
   const readPrefixes = new Set(); // prefixes whose queue file was actually read
   const pending = []; // { id, where } every request the summary must name
   for (const b of queueBlocks(roadmap.lines)) {
-    known.set(b.id, { block: b, where: `ROADMAP.md:${b.line}` });
+    known.set(b.id, { block: b, where: `ROADMAP.md:${b.line}`, own: true });
     readPrefixes.add(b.prefix);
     if (!b.ack) pending.push({ id: b.id, where: `ROADMAP.md:${b.line}` });
     if (b.ack && CLOSING.includes(b.status)) errors.push(`ROADMAP.md:${b.line} — \`${b.id}\` is closed (${b.status}) and acknowledged: move it to LOGS.md §1 as 1 line and delete the block ([R-QUEUE])`);
@@ -230,8 +243,19 @@ function checkQueues() {
       const said = statusOf(l.slice(m.index + m[0].length).replace(/^\s+/, ''));
       if (!said) continue;
       const k = known.get(id);
-      if (k && k.block.status && said !== k.block.status) errors.push(`ROADMAP.md:${i + 1} — the summary says \`${id}\` is ${said}, but its block (${k.where}) says ${k.block.status}; update the summary`);
+      // Another repository moves its own queue (open → in triage…): only the outcome (closed, blocked) must match.
+      const outcome = (st) => (CLOSING.includes(st) || st === 'blocked' ? st : 'pending');
+      const same = k && (k.own ? said === k.block.status : outcome(said) === outcome(k.block.status));
+      if (k && k.block.status && !same) errors.push(`ROADMAP.md:${i + 1} — the summary says \`${id}\` is ${said}, but its block (${k.where}) says ${k.block.status}; update the summary`);
       else if (!k && !CLOSING.includes(said)) errors.push(`ROADMAP.md:${i + 1} — the summary says \`${id}\` is ${said}, but it is in no queue any more; update the summary`);
+    }
+  });
+  hot.forEach((l, i) => {
+    for (const [, prefix, n] of l.matchAll(RE_WAITS)) {
+      if (!readPrefixes.has(prefix)) continue;
+      const k = known.get(`${prefix}-${n}`);
+      if (!k) errors.push(`ROADMAP.md:${i + 1} — waits for \`${prefix}-${n}\`, which is in no queue any more; look up its result (LOGS.md) and update the line`);
+      else if (CLOSING.includes(k.block.status)) errors.push(`ROADMAP.md:${i + 1} — waits for \`${prefix}-${n}\`, which is already closed (${k.block.status}); update the line`);
     }
   });
   if (!RE_QUEUE_SUMMARY.test(hotText)) return;
@@ -269,6 +293,67 @@ function checkPaths() {
       if (!fs.existsSync(path.join(ROOT, m[1]))) errors.push(`AGENTS.md:${i + 1} — path \`${m[1]}\` does not exist in the repository; fix the path or remove the mention`);
     }
   });
+}
+
+/** `[R-FRESH]`: version header × linter, anchors the skills cite, ROADMAP.md header × newest LOGS.md entry. */
+function checkFreshness() {
+  const agents = docs['AGENTS.md'];
+  const roadmap = docs['ROADMAP.md'];
+  const logs = docs['LOGS.md'];
+  if (agents) {
+    const i = agents.lines.slice(0, HEADER_LINES).findIndex((l) => RE_ACF_VERSION.test(l));
+    if (i < 0) errors.push(`AGENTS.md — no \`**ACF template:** vX.Y.Z\` in the header; declare the version (this linter is v${ACF_VERSION})`);
+    else {
+      const v = agents.lines[i].match(RE_ACF_VERSION)[1];
+      if (v !== ACF_VERSION) errors.push(`AGENTS.md:${i + 1} — the header says ACF v${v}, but this linter is v${ACF_VERSION}; follow the CHANGELOG between them and update linter, skills and header together`);
+    }
+    const text = agents.lines.join('\n');
+    for (const a of REQUIRED_ANCHORS) {
+      if (!new RegExp(`\\b${a}(?![A-Z-])`).test(text)) errors.push(`AGENTS.md — rule \`[${a}]\` is missing; the session skills cite it (copy it from the template or name the equivalent rule next to it)`);
+    }
+  }
+  if (!roadmap || !logs) return;
+  const i = roadmap.lines.slice(0, HEADER_LINES).findIndex((l) => RE_UPDATED.test(l));
+  const dates = logs.lines.map((l) => (l.match(RE_LOG_DATE) || [])[1]).filter(Boolean).sort();
+  const newest = dates[dates.length - 1];
+  if (i < 0 || !newest) return;
+  const date = roadmap.lines[i].match(RE_UPDATED)[1];
+  if (date < newest) errors.push(`ROADMAP.md:${i + 1} — updated ${date}, but LOGS.md has an entry of ${newest}: re-read the status and the backlog table, fix what is outdated, then change the date`);
+}
+
+/** ROADMAP.md session rows describe uncommitted work: a row whose files are all committed is a leftover. */
+function checkSessionRows() {
+  const roadmap = docs['ROADMAP.md'];
+  if (!roadmap || process.env.CI) return; // a CI checkout is always clean
+  const start = roadmap.lines.findIndex((l) => /^## /.test(l) && ROADMAP_ROLES[1][1].test(l));
+  if (start < 0) return;
+  const rows = [];
+  for (let i = start + 1; i < roadmap.lines.length && !RE_HEADING.test(roadmap.lines[i]); i++) {
+    const l = roadmap.lines[i];
+    if (l.startsWith('|')) rows.push({ line: i + 1, cells: l.split('|').slice(1, -1).map((c) => c.trim()) });
+  }
+  const [head, , ...body] = rows;
+  const filled = body.filter((r) => r.cells.some(Boolean));
+  if (!filled.length) return;
+  const st = spawnSync('git', ['-c', 'core.quotepath=off', 'status', '--porcelain', '--no-renames', '--untracked-files=all'], { cwd: ROOT, encoding: 'utf8' });
+  if (st.status !== 0) return; // not a git repository
+  const dirty = st.stdout.split('\n').filter(Boolean).map((l) => l.slice(3).replace(/^"|"$/g, ''));
+  const col = head.cells.findIndex((c) => /files|arquivos/i.test(c));
+  for (const { line, cells } of filled) {
+    const quoted = [...(cells[col] || '').matchAll(/`([^`]+)`/g)].map((m) => m[1]);
+    if (dirty.length && (!quoted.length || quoted.some((q) => /[*{<]|…|\.\.\./.test(q)))) continue; // cannot be matched to paths
+    const pending = quoted.some((q) => dirty.some((d) => d === q || d.startsWith(q.replace(/\/?$/, '/')) || d.endsWith('/' + q)));
+    if (!pending) errors.push(`ROADMAP.md:${line} — session row \`${cells[0]}\` lists files with nothing left to commit; delete the row`);
+  }
+}
+
+/** A repository with GitHub workflows runs this lint in one of them, so a skipped local run does not hide the drift. */
+function checkCi() {
+  const dir = path.join(ROOT, '.github', 'workflows');
+  if (!fs.existsSync(dir)) return;
+  const flows = fs.readdirSync(dir).filter((f) => /\.ya?ml$/.test(f));
+  if (!flows.length) return;
+  if (!flows.some((f) => /docs:lint|lint-agents/.test(fs.readFileSync(path.join(dir, f), 'utf8')))) errors.push('.github/workflows — no workflow runs the docs lint; add a step with this script (it needs only Node)');
 }
 
 for (const f of files) {
@@ -330,7 +415,12 @@ for (const { id, line } of delivered) {
 
 checkRoadmapMap();
 checkQueues();
-if (!TEMPLATE_MODE) checkPaths();
+checkFreshness();
+if (!TEMPLATE_MODE) {
+  checkPaths();
+  checkSessionRows();
+  checkCi();
+}
 
 if (errors.length) {
   console.error(`\n❌ docs:lint — ${errors.length} problem(s):`);

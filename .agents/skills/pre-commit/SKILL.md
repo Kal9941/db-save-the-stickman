@@ -13,7 +13,7 @@ This skill is generic. What is project-specific — `env` flags, protected branc
 - Read `ROADMAP.md` §4 (uncommitted changes per session) and, if `[R-SKILL]` defines a lock mechanism, the active locks: a lock from **another** session (less than 4 h old) = work in progress; do not include those files without checking with the operator.
 - Cross-check with `git status --short`: a dirty file with no §4 row (and no lock, when applicable) may belong to another session that did not register — ask before assuming it is yours.
 - Also read each row's **state**: `DO NOT COMMIT yet: <reason>` (legacy: `NÃO COMMITAR ainda`; the session closed without finishing) blocks its files until the operator decides; `ready to commit` (legacy: `pronto para commit`) can go in. The row carries the `Suggested commit:` and the dependencies left by the tab that closed (`update-context` §3.1).
-- After the commit (step 6), delete from §4 the rows it covers; `git log` becomes the permanent record.
+- Before staging, delete from §4 the rows this commit covers (keep their `Suggested commit:` for step 5), so the row leaves in the same commit as its files; `git log` becomes the permanent record. Rows of files left out stay. The lint fails on a row with nothing left to commit (`[R-FRESH]`).
 
 ## 2. Environment
 - Apply the flag checks defined in `[R-SKILL]` (e.g. `USE_MOCKS: true`). If they diverge, fix before versioning; never touch the flags that `[R-SKILL]` reserves for the operator.

@@ -1,6 +1,6 @@
 # AGENTS.md — Agent Operating Rules · bd-jogo-forca
 
-> **Updated:** 2026-12-14 · **ACF template:** v2.3.0, DEV profile (database) · **Stable anchors:** `[R-*]` = rule, `[F-*]` = flow — cite the anchor, never "item N". · **Always-check list:** §0 `[R-CHECK]`.
+> **Updated:** 2026-12-21 · **ACF template:** v2.5.0, DEV profile (database) · **Stable anchors:** `[R-*]` = rule, `[F-*]` = flow — cite the anchor, never "item N". · **Always-check list:** §0 `[R-CHECK]`.
 > **One home per fact:** rules and lessons → this file · schema, RLS, RPC contracts → `PROJECT_CONTEXT.md` · status, backlog and the `F-NNN`/`S-NNN` queues → `ROADMAP.md` · what already happened → `LOGS.md`.
 > **How to read:** hot up to `<!-- end-hot -->` (the `init-project-context` skill reads only that); the rest is cold, opened on demand through the **Map** below. Section numbering is preserved on both sides.
 > **Purpose:** the Supabase database of the hangman game — schema, RLS, game logic in Postgres RPCs, word seed. The Android app (`app-jogo-forca`) talks to it directly (no own backend), so **this repo is the security boundary**. Product decisions: `app-jogo-forca/.agents/ROADMAP.md` §8 `P0-01` (single source, never copied here).
@@ -47,6 +47,7 @@ Operational discipline checklist, valid for **every** turn, whatever was asked.
 | Any mention of `update-context` or `pre-commit` | `[R-SKILL-MANUAL]`: they run only when the operator asks; never invoke or offer them on your own (`request-monitor` is armed at session start, §6.4) |
 | Reading an issue or PR | `[R-READ]`: the body **and every comment**, plus linked PRs; decisions often live in the comments |
 | Any turn that touches a `ROADMAP.md` item | `[R-BACKLOG]`: keep it true in the same turn: a delivered item leaves the table for `LOGS.md` §2, an obsolete one is removed with the reason |
+| Closing a turn that changed a status, a session row or a file copied from ACF | `[R-FRESH]`: no fact outlives its source. (1) `ROADMAP.md` §1 and the backlog text match what `LOGS.md` just received, then the `Updated` date changes; (2) §1 queue lines keep only what is open or unacknowledged; (3) linter, skills and the ACF version in this header change together. The docs lint blocks on each of them |
 
 ### 0.1 Maintaining this knowledge base `[R-DOC]`
 - **Single source of truth = `.agents/`.** On conflict with other agent files, `.agents/` wins. Product decisions live in the app repo; never copy them here, cite `D-xx`.
@@ -85,7 +86,7 @@ Operational discipline checklist, valid for **every** turn, whatever was asked.
 | `R-TOUCHED` | Every turn summary lists what was created/changed (migration, function, policy, test). |
 | `R-SEC` | RLS enabled on every table in `public`; default deny. Clients never `insert`/`update`/`delete` game, score or profile-points rows: only `security definer` functions with `set search_path = ''` and fully qualified names, which check `auth.uid()`. A function never returns the hidden word before the game ends. No secret (service-role key, DB password) in the repo or in logs. |
 | `R-MIGR` | Schema changes only through `supabase migration new <name>`; an applied migration is never edited (fix = new migration). The seed (`supabase/seed.sql`) is idempotent; production word changes ship as migrations (`D-11`). |
-| `R-TEST` | Every table policy and RPC has pgTAP tests in `supabase/tests/` proving the allowed **and** the denied path (anon, other user, guest vs. logged-in). Canonical count = static pgTAP assertions per file (`plan(n)`). |
+| `R-TEST` | Every table policy and RPC has pgTAP tests in `supabase/tests/` proving the allowed **and** the denied path (anon, other user, guest vs. logged-in). `[R-COUNT]`: canonical count = static pgTAP assertions per file (`plan(n)`). `[R-ONLY]`: no isolation or skip mark (`.only`, `skip`, `todo`) is ever committed. |
 
 ### 1.2 Diagnostic budget `[R-DIAG]`
 | Trigger | Limit | Action when reached |

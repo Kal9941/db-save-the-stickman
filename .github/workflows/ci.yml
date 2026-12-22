@@ -18,6 +18,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Docs lint (.agents)
+        run: node .agents/lint-agents.js
+
       - uses: supabase/setup-cli@v1
         with:
           version: 3.7.0
