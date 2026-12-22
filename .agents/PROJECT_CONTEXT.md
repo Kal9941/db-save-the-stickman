@@ -1,6 +1,6 @@
 # PROJECT_CONTEXT.md — Master Architecture and Domain Context · bd-jogo-forca
 
-> **Updated:** 2026-12-13 · Working rules: `AGENTS.md` · Status, backlog and queues: `ROADMAP.md` · History: `LOGS.md`.
+> **Updated:** 2026-12-21 · Working rules: `AGENTS.md` · Status, backlog and queues: `ROADMAP.md` · History: `LOGS.md`.
 > **How to read:** hot up to `<!-- end-hot -->` (§1–§5) plus §10.0 `[HOT]`; the rest is cold, opened on demand through the **Map** below. Numbering preserved.
 
 ## Reading map (on demand)
