@@ -2,13 +2,13 @@
 
 ![Supabase CLI](https://img.shields.io/badge/Supabase%20CLI-3.6.0-3FCF8E?style=for-the-badge&logo=supabase&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)
-![pgTAP](https://img.shields.io/badge/pgTAP-404%20assertions-2E7D32?style=for-the-badge)
+![pgTAP](https://img.shields.io/badge/pgTAP-420%20assertions-2E7D32?style=for-the-badge)
 ![RLS](https://img.shields.io/badge/RLS-default%20deny-B71C1C?style=for-the-badge)
 [![AI Governance](https://img.shields.io/badge/AI%20Governance-ACF-1B2A4A?style=for-the-badge)](#-ai-agent-governance-agents)
 [![CI](https://img.shields.io/github/actions/workflow/status/Kal9941/db-save-the-stickman/ci.yml?branch=master&style=for-the-badge&label=CI)](https://github.com/Kal9941/db-save-the-stickman/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow?style=for-the-badge)](LICENSE)
 
-> **431 tests** (404 pgTAP + 27 `node:test`) · Supabase (Postgres 17, RLS, `security definer` RPCs) · the database behind "Salve o Boneco": the hidden word, the score and the levels live here, never on the device.
+> **447 tests** (420 pgTAP + 27 `node:test`) · Supabase (Postgres 17, RLS, `security definer` RPCs) · the database behind "Salve o Boneco": the hidden word, the score and the levels live here, never on the device.
 
 > **Language Note:** code, docs and commits are in English; seed words and hints are pt-BR.
 
@@ -30,7 +30,7 @@
 ## 🔍 Code Tour
 | Path | What it holds |
 |---|---|
-| `supabase/migrations/` | schema + RLS, game RPCs, rankings, streak, QA helpers, account deletion (24 migrations, 2 of them private; never edited once applied) |
+| `supabase/migrations/` | schema + RLS, game RPCs, rankings, streak, QA helpers, account deletion (25 migrations, 2 of them private; never edited once applied) |
 | `supabase/tests/` | pgTAP suites, one file per area |
 | `supabase/words/` | word pool tooling: validator, blind hint evaluator, migration generator, the pool and its evaluation records |
 | `docs/superpowers/` | design specs and implementation plans |
@@ -61,6 +61,7 @@ The Android app ([`app-save-the-stickman`](https://github.com/Kal9941/app-save-t
 | `qa_email.test.sql` | 5 | the former QA email helpers are gone (email login hidden in the app; players link with Google only) |
 | `anti_farm.test.sql` | 17 | anti-farm: too fast, repeated word, daily cap, stored reason, daily streak kept without bonus |
 | `qa_disposable.test.sql` | 24 | QA helper: only the listed QA account recreates its one disposable `example.com` account; nobody else touched |
+| `qa_turns.test.sql` | 16 | QA helper: unseen closed ranking periods on demand for the listed QA account; no other snapshot changed |
 | `account_deletion.test.sql` | 16 | account deletion: guest and linked, every own row gone (auth user, identity, profile, games, ranking history), nothing of others touched |
 | `app_version.test.sql` | 8 | minimum app version: readable by anon and signed-in clients, never writable by them |
 | `supabase/words/lib.test.js` | 27 | pool validation, evaluator scoring, SQL generation |
@@ -75,7 +76,7 @@ npx supabase test db
 node --test supabase/words/lib.test.js
 ```
 
-On a public clone the database starts with no playable words (the word pool is private), so `words.test.sql` is absent (397 assertions run, all green) and the game RPCs answer `JF008` (no word available) until you insert words of your own; every other suite builds its own fixture words.
+On a public clone the database starts with no playable words (the word pool is private), so `words.test.sql` is absent (413 assertions run, all green) and the game RPCs answer `JF008` (no word available) until you insert words of your own; every other suite builds its own fixture words.
 
 ## 🔄 CI/CD
 [GitHub Actions](.github/workflows/ci.yml) starts the local stack (database, Auth and REST), applies every migration from scratch and runs the pgTAP suites and the `node:test` tooling tests on every push to `master` and every pull request — the public-clone run described above. Migrations still reach the `dev` project only after a green local run. A second workflow, [keep-alive](.github/workflows/keep-alive.yml), reads one public config row of each hosted project every other day, so the free plan does not pause them.
