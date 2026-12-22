@@ -49,6 +49,8 @@ This skill is generic. What is project-specific — `env` flags, protected branc
 - Run in sequence, without pausing in between (the operator authorized it by invoking the skill):
   ```bash
   git checkout -b <type>/<short-name>
+  git add <files of this delivery>   # by name: files of other sessions stay out
+  git commit -F <message file>
   git push -u origin <type>/<short-name>
   gh pr create --base <main> --head <type>/<short-name> --title "<commit title>"
   ```

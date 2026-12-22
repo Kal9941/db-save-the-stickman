@@ -3,6 +3,7 @@
  * Lint for the `.agents/` documents — hot/cold pattern (`AGENTS.md` §0.1 `[R-DOC]`).
  *
  * Fails (exit 1) when:
+ *  - one of the four files is missing;
  *  - a file that requires the marker lacks `<!-- end-hot -->` alone on a line (or has it more than once);
  *  - the effective hot part (above the marker + `[HOT]` sections below it) exceeds that file's KB ceiling;
  *  - a `[HOT]` section sits above the marker (redundant: it is already hot);
@@ -11,7 +12,8 @@
  *  - a LOGS.md §1/§2 entry does not start with a date, is older than the entry below it, or a §2 entry exceeds 3 lines;
  *  - a backlog item delivered in LOGS.md §2 is still a row of the ROADMAP.md backlog table (partial deliveries and
  *    sub-items such as `P2-08.04` are ignored);
- *  - AGENTS.md or PROJECT_CONTEXT.md lack the "## Reading map" in the hot part;
+ *  - AGENTS.md or PROJECT_CONTEXT.md lack the "## Reading map" in the hot part, a numbered cold section has no row in it
+ *    (the agent opens cold sections only through the Map), or a row points to a section that does not exist;
  *  - two headings of the same level share the same number (e.g. two `### 3.3`), which makes `Grep '^### 3.3'` land on the wrong section;
  *  - a `{{...}}` placeholder is left unfilled (except with `--template`, used in the framework repository);
  *  - request queues (`[R-QUEUE]`): a closed and acknowledged request is still in this repository's ROADMAP.md
@@ -38,7 +40,7 @@ const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
 
-const ACF_VERSION = '2.8.0'; // template version this file belongs to; the AGENTS.md header must say the same
+const ACF_VERSION = '2.9.0'; // template version this file belongs to; the AGENTS.md header must say the same
 
 const args = process.argv.slice(2);
 const TEMPLATE_MODE = args.includes('--template');
@@ -53,12 +55,15 @@ const MARKERS = ['<!-- end-hot -->', '<!-- fim-quente -->']; // second one = leg
 const MAX_LINE = { default: 1000, 'ROADMAP.md': 600, 'LOGS.md': 600 }; // characters per line; Grep returns whole lines
 const maxLine = (f) => MAX_LINE[f] || MAX_LINE.default;
 const HOT_CEILING_KB = { 'AGENTS.md': 60, 'ROADMAP.md': 40, 'PROJECT_CONTEXT.md': 30 }; // tune per project; tighten, never loosen without a reason
+const CORE_FILES = ['AGENTS.md', 'PROJECT_CONTEXT.md', 'ROADMAP.md', 'LOGS.md'];
 const NO_MARKER = ['LOGS.md'];
 const REQUIRES_MAP = ['AGENTS.md', 'PROJECT_CONTEXT.md'];
 const RE_MAP = /^## (Reading map|Mapa de leitura)/m;
 const RE_HEADING = /^(#{1,6})\s/;
-const RE_HOT_TAG = /\[(HOT|QUENTE)\]\s*$/;
+const RE_HOT_TAG = /\[(HOT|QUENTE)\]`?\s*$/; // with or without backticks
 const RE_NUMBER = /^(#{1,6})\s+(\d+(?:\.\d+)*)\.?\s/;
+const RE_SECTION = /^#{1,6}\s+(\d+(?:\.\d+)*)[a-z]?\.?\s/; // `6.3a` counts as 6.3
+const RE_MAP_REF = /§(\d+(?:\.\d+)*)(\.x\b|\+)?(?:\s*[–-]\s*§?(\d+(?:\.\d+)*))?/g; // §3.3 · §4.x · §10.1+ · §6.2–§6.4
 const RE_PLACEHOLDER = /\{\{[A-Z][A-Z0-9_]*\}\}/g; // starts with a letter: `{{1}}` is content, not a placeholder
 const RE_LOG_SECTION = /^## (\d+)\./;
 const RE_LOG_DATE = /^- (\d{4}-\d{2}-\d{2})\b/;
@@ -142,6 +147,18 @@ function checkLogs(f, lines) {
   });
   closeEntry();
 }
+/** The lines with headings and markers inside code fences indented by one space, so that no check takes them for real ones. */
+function maskFences(lines) {
+  let fence = null;
+  return lines.map((l) => {
+    const m = l.match(/^\s*(`{3,}(?!.*`)|~{3,})\s*(.*)$/);
+    if (!fence && m) fence = m[1];
+    else if (fence && m && !m[2] && m[1].startsWith(fence)) fence = null;
+    else if (fence && /^(#|<!--)/.test(l)) return ` ${l}`;
+    return l;
+  });
+}
+
 const files = fs.readdirSync(DIR).filter((f) => f.endsWith('.md')).sort();
 
 /** Lines of the `[HOT]` sections from `start` on: from the heading to the next one of equal or higher level. */
@@ -163,9 +180,61 @@ function hotSections(lines, start) {
   return chunks;
 }
 
-/** Known status at the start of `text` (`in triage (…)` → in-triage, `concluído em` → done), or null. */
+/** Order of two section numbers (`3.10` comes after `3.9`). */
+function compareSections(a, b) {
+  const [x, y] = [a, b].map((n) => n.split('.').map(Number));
+  for (let i = 0; i < Math.max(x.length, y.length); i++) if (x[i] !== y[i]) return (x[i] ?? -1) - (y[i] ?? -1);
+  return 0;
+}
+
+/** Every numbered cold section has a row in the Reading map, and every row points to an existing section. */
+function checkReadingMap(f, lines, marker) {
+  const start = lines.findIndex((l) => RE_MAP.test(l));
+  if (start < 0 || start > marker) return; // already reported
+  const refs = []; // { line, from, to, open, any }
+  for (let i = start + 1; i < marker && !/^(#{1,2}\s|---\s*$)/.test(lines[i]); i++) {
+    const cell = lines[i].startsWith('|') ? lines[i].split('|')[1] : '';
+    if (/\.md\b/.test(cell)) continue; // a section of another file
+    for (const [, from, mark, to] of cell.matchAll(RE_MAP_REF)) refs.push({ line: i + 1, from, to, open: mark === '+', any: mark === '.x' });
+  }
+
+  const sections = []; // { line, number, cold, body }
+  let hotLevel = 0; // level of the `[HOT]` section being read, 0 = none
+  lines.forEach((l, i) => {
+    const heading = l.match(RE_HEADING);
+    if (!heading) {
+      if (sections.length && l.trim() && !/^(>|---\s*$|<!--.*-->\s*$)/.test(l)) sections[sections.length - 1].body = true;
+      return;
+    }
+    const level = heading[1].length;
+    if (hotLevel && level <= hotLevel) hotLevel = 0;
+    if (!hotLevel && RE_HOT_TAG.test(l)) hotLevel = level;
+    const number = l.match(RE_SECTION);
+    if (number) sections.push({ line: i + 1, number: number[1], cold: i > marker && !hotLevel, body: false });
+  });
+
+  const under = (n, parent) => n === parent || n.startsWith(`${parent}.`);
+  const covers = (r, n) => {
+    if (under(n, r.from) || (r.to && under(n, r.to))) return true;
+    if (r.to) return compareSections(n, r.from) > 0 && compareSections(n, r.to) < 0;
+    const parent = r.from.replace(/\.\d+$/, ''); // `§10.1+` = 10.1 and the ones after it in §10; `§6+` = 6 and later
+    return r.open && compareSections(n, r.from) > 0 && (parent === r.from || under(n, parent));
+  };
+  for (const s of sections) {
+    if (!s.cold || refs.some((r) => covers(r, s.number))) continue;
+    if (!s.body && sections.some((c) => c !== s && under(c.number, s.number))) continue; // only a title over its subsections
+    errors.push(`${f}:${s.line} — cold section §${s.number} has no row in the Reading map; add one with its "Read when", or no session will open it`);
+  }
+  for (const r of refs) {
+    for (const n of r.any || r.open ? [] : [r.from, r.to].filter(Boolean)) {
+      if (!sections.some((s) => s.number === n)) errors.push(`${f}:${r.line} — the Reading map points to §${n}, which does not exist; fix or delete the row`);
+    }
+  }
+}
+
+/** Known status at the start of `text` (`in triage (…)` → in-triage, `done in PR 3` → done, `: open` → open), or null. */
 function statusOf(text) {
-  const m = text.toLowerCase().match(/^[\p{L} ]+/u);
+  const m = text.toLowerCase().replace(/^[\s:(*—–-]+/, '').replace(/-/g, ' ').match(/^[\p{L} ]+/u);
   const words = m ? m[0].trim().split(/\s+/) : [];
   for (let n = Math.min(2, words.length); n >= 1; n--) {
     const key = words.slice(0, n).join('-');
@@ -210,6 +279,7 @@ function checkQueues() {
     known.set(b.id, { block: b, where: `ROADMAP.md:${b.line}`, own: true });
     readPrefixes.add(b.prefix);
     if (!b.ack) pending.push({ id: b.id, where: `ROADMAP.md:${b.line}` });
+    if (!b.status && !b.ack) errors.push(`ROADMAP.md:${b.line} — \`${b.id}\` has no known status, so no session will see it; use one of: ${STATUSES.join(', ').replace(/-/g, ' ')}`);
     if (b.ack && CLOSING.includes(b.status)) errors.push(`ROADMAP.md:${b.line} — \`${b.id}\` is closed (${b.status}) and acknowledged: move it to LOGS.md §1 as 1 line and delete the block ([R-QUEUE])`);
     else if (b.ack) errors.push(`ROADMAP.md:${b.line} — \`${b.id}\` has an Ack but is not closed (${b.status || 'no known status'}); the requester acknowledges only a closing status`);
   }
@@ -218,6 +288,7 @@ function checkQueues() {
     for (const m of agents.lines.join('\n').matchAll(RE_SPEC)) {
       const [, , file, prefixes, statuses] = m;
       const rel = file.trim().replace(/\\/g, '/');
+      if (rel === '.agents/ROADMAP.md') prefixes.split(',').forEach((p) => readPrefixes.add(p)); // known even when the queue is empty
       if (rel === '.agents/ROADMAP.md' || seen.has(rel + prefixes)) continue; // own queue: checked above
       seen.add(rel + prefixes);
       const abs = path.resolve(ROOT, rel);
@@ -284,7 +355,7 @@ function checkRoadmapMap() {
 
 /**
  * Folders and skill paths under `.agents/` or `.claude/` quoted in AGENTS.md must exist (where a skill lives).
- * Plain files are not checked: locks or session files are created at run time and often quoted as "no `x.json`".
+ * Plain files and lock folders are not checked: they are created at run time and often quoted as "no `x.json`".
  */
 function checkPaths() {
   const agents = docs['AGENTS.md'];
@@ -292,6 +363,7 @@ function checkPaths() {
   agents.lines.forEach((l, i) => {
     for (const m of l.matchAll(/`(\.(?:agents|claude)\/[^`\s*<>{}|]*)`/g)) {
       if (!m[1].endsWith('/') && !m[1].includes('/skills/')) continue;
+      if (/\/locks\/$/.test(m[1])) continue;
       if (!fs.existsSync(path.join(ROOT, m[1]))) errors.push(`AGENTS.md:${i + 1} — path \`${m[1]}\` does not exist in the repository; fix the path or remove the mention`);
     }
   });
@@ -324,7 +396,7 @@ function checkFreshness() {
   if (date < newest) errors.push(`ROADMAP.md:${i + 1} — updated ${date}, but LOGS.md has an entry of ${newest}: re-read the status and the backlog table, fix what is outdated, then change the date`);
 }
 
-/** ROADMAP.md session rows describe uncommitted work: a row whose files are all committed is a leftover. */
+/** ROADMAP.md session rows describe uncommitted work: a row whose files are committed in every worktree is a leftover. */
 function checkSessionRows() {
   const roadmap = docs['ROADMAP.md'];
   if (!roadmap || process.env.CI) return; // a CI checkout is always clean
@@ -338,15 +410,21 @@ function checkSessionRows() {
   const [head, , ...body] = rows;
   const filled = body.filter((r) => r.cells.some(Boolean));
   if (!filled.length) return;
-  const st = spawnSync('git', ['-c', 'core.quotepath=off', 'status', '--porcelain', '--no-renames', '--untracked-files=all'], { cwd: ROOT, encoding: 'utf8' });
-  if (st.status !== 0) return; // not a git repository
-  const dirty = st.stdout.split('\n').filter(Boolean).map((l) => l.slice(3).replace(/^"|"$/g, ''));
+  const changed = (cwd) => {
+    const st = spawnSync('git', ['-c', 'core.quotepath=off', 'status', '--porcelain', '--no-renames', '--untracked-files=all'], { cwd, encoding: 'utf8' });
+    return st.status === 0 ? st.stdout.split('\n').filter(Boolean).map((l) => l.slice(3).replace(/^"|"$/g, '')) : null;
+  };
+  const here = changed(ROOT);
+  if (!here) return; // not a git repository
+  const list = spawnSync('git', ['worktree', 'list', '--porcelain'], { cwd: ROOT, encoding: 'utf8' }).stdout || '';
+  const trees = [...list.matchAll(/^worktree (.+)$/gm)].map((m) => m[1].trim());
+  const dirty = trees.length > 1 ? [...new Set(trees.flatMap((t) => changed(t) || []))] : here; // another session may work in a linked worktree
   const col = head.cells.findIndex((c) => /files|arquivos/i.test(c));
   for (const { line, cells } of filled) {
-    const quoted = [...(cells[col] || '').matchAll(/`([^`]+)`/g)].map((m) => m[1]);
+    const quoted = [...(cells[col] || '').matchAll(/`([^`]+)`/g)].map((m) => m[1].replace(/\\/g, '/'));
     if (dirty.length && (!quoted.length || quoted.some((q) => /[*{<]|…|\.\.\./.test(q)))) continue; // cannot be matched to paths
     const pending = quoted.some((q) => dirty.some((d) => d === q || d.startsWith(q.replace(/\/?$/, '/')) || d.endsWith('/' + q)));
-    if (!pending) errors.push(`ROADMAP.md:${line} — session row \`${cells[0]}\` lists files with nothing left to commit; delete the row`);
+    if (!pending) errors.push(`ROADMAP.md:${line} — session row \`${cells[0]}\` lists files with nothing left to commit in any worktree here; delete the row (if another computer has that work, ask first)`);
   }
 }
 
@@ -359,14 +437,17 @@ function checkCi() {
   if (!flows.some((f) => /docs:lint|lint-agents/.test(fs.readFileSync(path.join(dir, f), 'utf8')))) errors.push('.github/workflows — no workflow runs the docs lint; add a step with this script (it needs only Node)');
 }
 
+for (const f of CORE_FILES) if (!files.includes(f)) errors.push(`${f} — file missing; copy it from the ACF templates`);
+
 for (const f of files) {
   const text = fs.readFileSync(path.join(DIR, f), 'utf8').replace(/\r\n/g, '\n');
-  const lines = text.split('\n');
-  const longest = Math.max(...lines.map((l) => l.length));
+  const raw = text.split('\n');
+  const lines = maskFences(raw);
+  const longest = raw.reduce((max, l) => Math.max(max, l.length), 0);
   const numbers = new Map();
 
   lines.forEach((l, i) => {
-    if (l.length > maxLine(f)) errors.push(`${f}:${i + 1} — line with ${l.length} characters (max ${maxLine(f)}); split into sub-items or move the detail to LOGS.md`);
+    if (raw[i].length > maxLine(f)) errors.push(`${f}:${i + 1} — line with ${raw[i].length} characters (max ${maxLine(f)}); split into sub-items or move the detail to LOGS.md`);
     const num = l.match(RE_NUMBER);
     if (num) {
       // key = level + number: `## 1.` and `### 1.` do not collide for `Grep '^### 1'`
@@ -396,9 +477,10 @@ for (const f of files) {
       const ceiling = HOT_CEILING_KB[f];
       if (ceiling && hotKb > ceiling) errors.push(`${f} — hot part (above the marker + [HOT]) is ${hotKb.toFixed(0)} KB (ceiling ${ceiling} KB); move a section below the marker and point to it in the Map`);
       if (REQUIRES_MAP.includes(f) && !RE_MAP.test(hot)) errors.push(`${f} — no "## Reading map (on demand)" in the hot part`);
+      if (REQUIRES_MAP.includes(f)) checkReadingMap(f, lines, idx);
       if (f === 'ROADMAP.md') {
         for (const l of lines.slice(0, idx)) {
-          const row = l.match(/^\|\s*([A-Z]\d-\d{2})\s*\|/);
+          const row = l.match(/^\|\s*\**([A-Z]\d-\d{2})\**\s*\|/);
           if (row) backlogRows.add(row[1]);
         }
       }
@@ -408,7 +490,7 @@ for (const f of files) {
   docs[f] = { lines, marker: lines.findIndex((l) => MARKERS.includes(l)) };
 
   console.log(
-    `${f.padEnd(20)} total ${String((text.length / 1024).toFixed(0)).padStart(4)} KB · hot ${hotKb === null ? '  —  ' : String(hotKb.toFixed(0)).padStart(3) + ' KB'} · ${lines.length} lines · longest line ${longest}`,
+    `${f.padEnd(20)} total ${String((Buffer.byteLength(text) / 1024).toFixed(0)).padStart(4)} KB · hot ${hotKb === null ? '  —  ' : String(hotKb.toFixed(0)).padStart(3) + ' KB'} · ${lines.length} lines · longest line ${longest}`,
   );
 }
 

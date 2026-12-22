@@ -21,15 +21,20 @@ const path = require('node:path');
 
 const REGENERABLE = /^(?:\.\/)?(?:[\w.-]+\/)*(?:node_modules|dist|build|out|target|coverage|\.cache|\.gradle|__pycache__|\.pytest_cache|\.mypy_cache|\.ruff_cache|test-results|playwright-report|\.features-gen|\.superpowers\/sdd|zz-[^/]+)(?:\/[\w.*-]+)*\/?$/;
 
-const git = (rest) => new RegExp(`\\bgit\\b(?:\\s+-\\S+|\\s+(?<=-[Cc]\\s+)\\S+)*\\s+${rest}`);
+const WORD = `(?:"[^"]*"|'[^']*'|[^\\s"'])+`; // a shell word, quoted parts included
+const GIT = `\\bgit(?:\\.exe)?(?:\\s+(?:-[Cc]|--git-dir|--work-tree)\\s+${WORD}|\\s+-${WORD})*\\s+`; // git and its global options
+const git = (rest) => new RegExp(GIT + rest);
 const PATTERNS = [
   [git('reset\\b.*\\s--hard\\b'), 'git reset --hard discards uncommitted work'],
   [git('clean\\b(?!.*\\s(?:-\\w*n|--dry-run))(?=.*\\s(?:-\\w*f|--force))'), 'git clean deletes untracked files'],
-  [git('push\\b.*\\s(?:--force\\S*|-\\w*f\\w*|\\+\\S+|--delete|-d|--mirror)(?=\\s|$)'), 'this push rewrites or deletes remote history'],
+  [git('push\\b.*\\s(?:--force\\S*|-\\w*f\\w*|\\+\\S+|:\\S+|--delete|-d|--mirror)(?=\\s|$)'), 'this push rewrites or deletes remote history'],
   [git('checkout\\b.*\\s(?:--\\s+\\S|\\.(?=\\s|$))'), 'git checkout of files discards uncommitted work'],
+  [git('(?:checkout|switch)\\b.*\\s(?:-\\w*f\\w*|--force|--discard-changes)(?=\\s|$)'), 'a forced switch discards uncommitted work'],
+  [git('worktree\\s+remove\\b.*\\s(?:-f+|--force)(?=\\s|$)'), 'the worktree may hold uncommitted work'],
   [git('restore\\b(?!.*\\s(?:--staged|-S)(?=\\s|$)(?!.*\\s(?:--worktree|-W)(?=\\s|$)))'), 'git restore discards uncommitted work'],
   [git('stash\\s+(?:drop|clear)\\b'), 'the stash is lost'],
-  [git('branch\\b.*\\s-\\w*D'), 'the branch may hold unmerged commits'],
+  [git('branch\\b(?:.*\\s-\\w*D|(?=.*\\s(?:-\\w*d\\w*|--delete)(?=\\s|$))(?=.*\\s(?:-\\w*f\\w*|--force)(?=\\s|$)))'), 'the branch may hold unmerged commits'],
+  [/\bcmd(?:\.exe)?\s+\/{1,2}c\b.*\b(?:rd|rmdir|del|erase)\b.*\s\/{1,2}s\b/i, 'recursive delete'],
   [git('(?:filter-branch|filter-repo)\\b'), 'this rewrites history'],
   [git('rm\\b(?!.*\\s--cached)(?=.*\\s(?:-\\w*f|--force))'), 'git rm --force discards uncommitted work'],
   [/\bsupabase\s+db\s+reset\b.*\s--(?:linked|db-url)\b|\bprisma\s+migrate\s+reset\b|\bdropdb\b/, 'this recreates or deletes the database'],
@@ -41,14 +46,14 @@ const PATTERNS = [
 const SQL_PATTERNS = [ // tested on each statement, which may span lines
   [/\bDROP\s+(?:TABLE|DATABASE|SCHEMA)\b/i, 'DROP deletes data'],
   [/\bTRUNCATE\s+(?:TABLE\s+["\w]|["\w.]+\s*(?:$|[,"']|CASCADE\b|RESTART\b))/i, 'TRUNCATE deletes data'],
-  [/\bDELETE\s+FROM\s+[\w."]+(?![\w."])(?![^"']*\bWHERE\b)/i, 'DELETE without WHERE empties the table'],
+  [/\bDELETE\s+FROM\s+[\w."`\\]+(?![\w."`\\])(?![^"']*\bWHERE\b)/i, 'DELETE without WHERE empties the table'],
 ];
 
 const TMP = os.tmpdir().replace(/\\/g, '/');
 const TMP_ROOTS = [TMP, realpath(TMP), '/tmp'].map(comparable).filter((r) => r.length > 1);
 const TMP_VARS = ['TEMP', 'TMP', 'TMPDIR'];
 /** Commands whose quoted arguments are only text, unless a pipe hands that text to something that runs it. */
-const TEXT_COMMAND = /^[\s({]*(?:\w+=\S*\s+)*(?:echo|printf|cat|grep|rg|gh|git\s+(?:-C\s+\S+\s+)?(?:commit|tag|log|grep)|Write-Output|Write-Host|Select-String)\s/;
+const TEXT_COMMAND = new RegExp(`^[\\s({]*(?:\\w+=\\S*\\s+)*(?:echo|printf|cat|grep|rg|gh|${GIT}(?:commit|tag|log|grep)|Write-Output|Write-Host|Select-String)\\s`);
 const RUNS_INPUT = /\|[^|;&\n]*\b(?:(?:ba|z|da)?sh|pwsh|powershell|iex|Invoke-Expression|xargs|node|python3?|psql|mysql|mariadb|sqlite3)\b|<\(/;
 
 function realpath(p) {
@@ -65,18 +70,25 @@ function comparable(p) {
   return process.platform === 'win32' ? n.replace(/^\/([a-z])(?=\/)/i, '$1:').toLowerCase() : n;
 }
 
+/** The command on as few lines as the shell sees: an escaped line break only continues the line. */
+const joinLines = (command, escape) => command.replace(escape === '`' ? /`\r?\n/g : /\\\r?\n/g, ' ');
+
 /** The command without what is only text: comments, heredoc bodies and quoted arguments of TEXT_COMMAND. */
 function withoutText(command, powershell) {
-  if (RUNS_INPUT.test(command)) return command;
+  const escape = powershell ? '`' : '\\';
+  if (RUNS_INPUT.test(command)) return joinLines(command, escape);
   const source = command.replace(/((?:^|[\s;&|(])(?:cat|tee|git|gh)\b[^\n;&|]*<<-?\s*(["']?)(\w+)\2[^\n]*\n)([\s\S]*?)(\n?[ \t]*\3(?=[\s)]|$))/g,
     (all, head, quote, _tag, body, end) => (!quote && /\$\(|`/.test(body) ? all : head + end));
-  const escape = powershell ? '`' : '\\';
   let out = '';
   let start = 0; // where the current simple command starts in `out`
   let substitution = false; // the current command has a quoted `$(…)`: its quotes no longer delimit plain text
   for (let i = 0; i < source.length; i++) {
     const c = source[i];
-    if (c === escape) {
+    const lineBreak = c === escape && source.slice(i + 1).match(/^\r?\n/);
+    if (lineBreak) {
+      out += ' '; // the line goes on
+      i += lineBreak[0].length;
+    } else if (c === escape) {
       out += c + (source[++i] ?? '');
     } else if (c === '#' && /^$|\s/.test(source[i - 1] ?? '')) {
       while (i + 1 < source.length && source[i + 1] !== '\n') i++;
@@ -84,7 +96,7 @@ function withoutText(command, powershell) {
       const hereString = powershell && source[i - 1] === '@';
       let end = hereString ? source.indexOf(`\n${c}@`, i) + 1 : i + 1;
       if (!hereString) while (end < source.length && source[end] !== c) end += c === '"' && source[end] === escape ? 2 : 1;
-      if (end <= i || end >= source.length) return source; // unbalanced: check it all
+      if (end <= i || end >= source.length) return joinLines(source, escape); // unbalanced: check it all
       const text = source.slice(i, end + 1);
       if (c === '"' && (text.includes('$(') || (!powershell && text.includes('`')))) substitution = true;
       out += !substitution && TEXT_COMMAND.test(out.slice(start)) ? c + c : text;
@@ -125,13 +137,18 @@ function assign(segment, base, vars) {
 }
 
 /** A recursive delete of anything besides temporary folders, folders a build recreates and `zz-*` throwaways. */
-function recursiveDelete(segment, base, vars) {
-  const m = segment.match(/(?:^|[\s("'`{/])rm\s+(.*)$/) || segment.match(/\bRemove-Item\b(.*)$/i);
+function recursiveDelete(segment, base, vars, powershell) {
+  const find = segment.match(/(?:^|[\s("'`{/])find\s+(.*\s-delete\b.*)$/);
+  const cmdlet = segment.match(/\bRemove-Item\b(.*)$/i) || (powershell && segment.match(/(?:^|[\s("'{])(?:ri|rd|rmdir|del|erase)\s+(.*)$/i));
+  const m = segment.match(/(?:^|[\s("'`{/])rm\s+(.*)$/) || cmdlet || find;
+  if (m && m === find && /\s-(?:empty|i?(?:name|path|regex|wholename))\b/.test(m[1])) return false; // only the files that match a filter
   if (!m || /\bgit\b[^"']*\srm\s/.test(segment)) return false; // git rm: see PATTERNS
   const words = m[1].replace(/\s-(?:ErrorAction|ea)\s+\S+/gi, '').replace(/(?:\d|&)?>>?\s*(?:&\d|\S+)|<\s*\S+/g, '')
     .match(/(?:"[^"]*"|'[^']*'|[^\s"'])+|["']/g) || [];
-  if (!words.some((w) => /^-(?:\w*r|-recursive$)/i.test(w))) return false;
-  const targets = words.map((w) => (/[({]/.test(w) ? w : w.replace(/[)}]+$/, ''))).filter((w) => w.replace(/["']/g, '') && !w.startsWith('-'));
+  const flag = powershell || m === cmdlet ? /^-(?:r|rf|fr|re\w*)(?::.*)?$/i : /^-(?:\w*r|-recursive$)/i; // PowerShell: not -Force or -Confirm
+  if (m !== find && !words.some((w) => flag.test(w))) return false;
+  const paths = m === find ? words.slice(0, words.findIndex((w) => w.startsWith('-'))) : words;
+  const targets = paths.map((w) => (/[({]/.test(w) ? w : w.replace(/[)}]+$/, ''))).filter((w) => w.replace(/["']/g, '') && !w.startsWith('-'));
   return !targets.length || targets.some((w) => {
     const raw = w.replace(/["']/g, '').replace(/\\/g, '/');
     if (!raw.includes('..') && REGENERABLE.test(raw)) return false;
@@ -148,11 +165,11 @@ function reason(command, cwd, powershell) {
   const vars = new Map();
   let base = cwd ? cwd.replace(/\\/g, '/') : null; // folder relative targets start from; null = unknown
   let moved = false;
-  const parts = text.split(/(&&|\|\||[;\n|])/);
+  const parts = text.split(/(&&|\|\||[;\n|]|(?<![<>&])&(?![&>]))/);
   for (let i = 0; i < parts.length; i += 2) {
     const segment = parts[i];
     if (moved && parts[i - 1] !== '&&') base = null; // the `cd` may have failed
-    if (recursiveDelete(segment, base, vars)) return 'recursive delete';
+    if (recursiveDelete(segment, base, vars, powershell)) return 'recursive delete';
     const hit = PATTERNS.find(([re]) => re.test(segment));
     if (hit) return hit[1];
     assign(segment, base, vars);

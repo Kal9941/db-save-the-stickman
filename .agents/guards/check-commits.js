@@ -10,7 +10,7 @@
 const { spawnSync } = require('node:child_process');
 
 const HEADER = /^(?:build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test)(?:\([^()\s][^()]*\))?!?: \S|^Revert "/;
-const ATTRIBUTION = /^\s*(?:Co-Authored-By:.*(?:claude|anthropic|copilot|cursor|gemini|openai|codex)|Claude-Session:|\W*Generated (?:with|by) \W*(?:claude|copilot|cursor|gemini|codex)|https:\/\/claude\.ai\/code\/)/im;
+const ATTRIBUTION = /^\s*(?:Co-Authored-By:.*\b(?:claude|anthropic|copilot|cursor|gemini|openai|codex)\b|Claude-Session:|\W*Generated (?:with|by) \W*(?:claude|copilot|cursor|gemini|codex)|https:\/\/claude\.ai\/code\/)/im;
 
 const args = process.argv.slice(2);
 const allowAttribution = args.includes('--allow-attribution');
