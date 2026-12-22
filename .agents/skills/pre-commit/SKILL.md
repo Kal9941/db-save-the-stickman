@@ -21,11 +21,12 @@ This skill is generic. What is project-specific — `env` flags, protected branc
 
 ## 3. Documentation
 - If `/update-context` already ran, treat `.agents/` as the correct source and check the README against it (counts, inventory, new commands/scripts) — do not re-derive from the diff.
-- Otherwise, derive from the diff (`git diff HEAD`): canonical count per `[R-COUNT]` (static blocks such as `it()`, never `describe`/`context` nor a runtime count), inventory suite → context, new commands/scripts.
+- Otherwise, derive from the diff (`git diff HEAD`): canonical count per `[R-COUNT]` (one per test case, `Examples` rows included; never `describe`/`context` nor browsers/devices), inventory suite → context, new commands/scripts.
 - Run the docs lint (`npm run docs:lint` or equivalent). **Blocking:** do not proceed with a red lint.
 
 ## 4. Isolation (mandatory even after `/update-context`)
 - `grep -n "it\.only\|context\.only\|describe\.only"` in the specs (or the isolation marks `[R-ONLY]` defines) — **blocking**; an `.only` awaiting the operator's approval prevents the commit, warn about it.
+- Existing tests (`[R-TESTGUARD]`): if the project has `.agents/guards/check-tests.js`, run it. Each test it lists needs its reason (requirement changed, or the test was proven wrong) in the commit message; without one, stop and ask the operator.
 - Leftovers: if `/update-context` ran, only confirm nothing new appeared; otherwise, full sweep (dumps, temporary files, throwaway specs).
 
 ## 5. Commit message

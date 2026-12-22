@@ -5,6 +5,7 @@
 
 ## 1. Validations and increments
 > One line per event, most recent first: `- <YYYY-MM-DD> (<session>) · <file/identifiers> · request · result`.
+- 2026-12-21 (acf) · `.agents/` · operator request · ACF v2.6.0: new common rules (`[R-RESULT]`, `[R-TESTGUARD]`, `[R-DESTRUCT]`, `[R-REUSE]`, `[R-DEPS]`), profile rules revised, `guards/` added; docs lint green.
 - 2026-12-21 (session) · request archived · S-007 (suite, app `T-031`) · done: disposable signed-in account, `qa_recreate_account()` on `dev` (`124f75d`); acknowledged by the suite 2026-12-21.
 - 2026-12-21 (session) · `20261221221313_s007_qa_disposable_account.sql`, `tests/qa_disposable.test.sql`, `dev/s007_qa_disposable.sql` · `S-007` (operator chose the RPC) · `qa_recreate_account()` on `dev`, not `prod`; 404/404 locally and on `dev`; two full API cycles with real password sign-in on the local stack.
 - 2026-12-21 (session) · `B-009` (to the app, `prod` environment) · done: app 0.9.0.1 smoke green on `prod` as a guest (sign-in, minimum version, full game, `delete_my_account`), acknowledged; Google sign-in on `prod` not validated (app `R6-01`).

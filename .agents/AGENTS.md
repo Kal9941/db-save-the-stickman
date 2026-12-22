@@ -1,6 +1,6 @@
 # AGENTS.md — Agent Operating Rules · bd-jogo-forca
 
-> **Updated:** 2026-12-21 · **ACF template:** v2.5.0, DEV profile (database) · **Stable anchors:** `[R-*]` = rule, `[F-*]` = flow — cite the anchor, never "item N". · **Always-check list:** §0 `[R-CHECK]`.
+> **Updated:** 2026-12-21 · **ACF template:** v2.6.0, DEV profile (database) · **Stable anchors:** `[R-*]` = rule, `[F-*]` = flow — cite the anchor, never "item N". · **Always-check list:** §0 `[R-CHECK]`.
 > **One home per fact:** rules and lessons → this file · schema, RLS, RPC contracts → `PROJECT_CONTEXT.md` · status, backlog and the `F-NNN`/`S-NNN` queues → `ROADMAP.md` · what already happened → `LOGS.md`.
 > **How to read:** hot up to `<!-- end-hot -->` (the `init-project-context` skill reads only that); the rest is cold, opened on demand through the **Map** below. Section numbering is preserved on both sides.
 > **Purpose:** the Supabase database of the hangman game — schema, RLS, game logic in Postgres RPCs, word seed. The Android app (`app-jogo-forca`) talks to it directly (no own backend), so **this repo is the security boundary**. Product decisions: `app-jogo-forca/.agents/ROADMAP.md` §8 `P0-01` (single source, never copied here).
@@ -40,6 +40,11 @@ Operational discipline checklist, valid for **every** turn, whatever was asked.
 | Operator asks to **commit** (never commit otherwise, `[R-COMMITOK]`) | `[R-PUSH]`: commit **and `git push origin master`** in the same turn; only `master`, never branch/PR. No remote yet → say the push is pending. |
 | Before **every** `git commit` | `[R-PRIVATE]`: the repo is going **public** (recruiters, operator 2026-12-13) — `bash .agents/check-private.sh` must print `OK` (no tracked file matching `.gitignore`, every sensitive path class ignored, no key/token/project ref in the staged diff). A new kind of sensitive file → add it to `.gitignore` **and** to the script's path list in the same commit. Never commit the project ref/URL, keys, real user ids/emails (fixtures use `example.com` and placeholder UUIDs; real dev copies end in `.local.sql`). A secret that reached any commit is **rotated**, not just removed (history stays public). |
 | Before **every** `git commit` | `[R-README]` (status, §11) checked against `ROADMAP.md` §1–§2. |
+| Reporting a test or gate run | `[R-RESULT]`: command + passed / failed / skipped / flaky / not run. Zero tests executed, or fewer than expected, is not a pass |
+| Changing, skipping or deleting an existing test | `[R-TESTGUARD]`: only when the requirement changed or the test itself is proven wrong (`[R-CAUSE]`); name the test and the reason in the summary. Never delete, loosen, skip or special-case one to go green; if test and spec conflict, stop and ask |
+| Before a destructive or irreversible operation (drop, `reset --hard`, force-push, bulk delete, resource destroy) | `[R-DESTRUCT]`: the operator's OK for that exact target, in **any** environment; look at what will be lost first. An OK for one target does not cover the next |
+| Before writing a function, component, page object, step or helper | `[R-REUSE]`: search for an existing one and extend it; a replacement removes what it replaces in the same change |
+| Adding a dependency | `[R-DEPS]`: only if the current stack cannot do it; confirm the exact name in the official registry, pin it, commit the lockfile, name it in the summary |
 | Fixing a failure | `[R-DIAG]`: 2 attempts on the same cause or 3 fixes on the same target → stop and ask; `[R-CAUSE]`: real defect × test/environment error |
 | Closing the turn | `[R-SYNC]`: docs synced in the same turn (`PROJECT_CONTEXT.md` §8 on any RPC change); summary of what was touched (`[R-TOUCHED]`) |
 | Writing a comment, commit or doc | `[R-COMMENT]`: English (seed content and user-facing error messages in pt-BR); `[R-COMMIT]`: Conventional Commits in English, no AI attribution |
@@ -64,9 +69,9 @@ Operational discipline checklist, valid for **every** turn, whatever was asked.
 | Any schema/RLS/RPC change | `[R-SEC]` (§1.1): the client is untrusted; RLS on every table; game state and scoring only through `security definer` RPCs with `search_path` pinned; never a service-role key in the repo. **Every change is a new migration** (`[R-MIGR]`); a pgTAP test proves grant **and** denial (`[R-TEST]`). |
 | Applying to a remote project | `[R-ENV]`: `dev` only, by me, after `supabase test db` green locally; **`prod` only when the operator asks**, never on my own. |
 | A change alters a contract the app uses (RPC signature/return, table the app reads, error code) or the app must adopt something | `[R-DBTOAPP]` (`[R-REQOUT]`, §10): open a `B-NNN` in `app-jogo-forca/.agents/ROADMAP.md` §6 **at once, without asking**; never break a contract silently. Prefer additive changes; a breaking change needs the operator's OK (`[R-ASK]`). |
-| Implementing a migration, RPC or fix | `[R-TDD]`: pgTAP test first (red), then the migration, then green; a fix carries the test that reproduces the bug |
-| Before applying to `dev` or proposing a commit | `[R-GATES]`: `supabase test db` green locally (and on `dev` after the push, `[R-ENV]`); a red gate is reported, never hidden |
-| Creating a table, policy or RPC | `[R-ARCH]` (§3.7): read the layer's lessons first; `[R-PLAN]` for an architecture change |
+| Implementing a migration, RPC or fix | `[R-TDD]`: a fix carries a pgTAP test **seen failing** before it; a new migration or RPC has tests for its acceptance criteria, one error path and the **denied** path (`[R-TEST]`). Run the tests that cover the touched objects, not only the new one |
+| Writing or changing error handling | `[R-ERRPATH]`: never swallow an error or return a default, mock or placeholder in its place unless the contract says so; a changed handler has a test of its error path |
+| Before applying to `dev` or proposing a commit | `[R-GATES]`: `supabase test db` green locally **on the final diff**, reported as `[R-RESULT]` (and on `dev` after the push, `[R-ENV]`); a red gate is reported, never hidden |
 <!-- /DEV -->
 
 ---
