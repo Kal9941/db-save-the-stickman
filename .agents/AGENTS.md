@@ -1,12 +1,12 @@
 # AGENTS.md — Agent Operating Rules · db-save-the-stickman
 
-> **Updated:** 2026-12-22 · **ACF template:** v2.8.0, DEV profile (database) · **Stable anchors:** `[R-*]` = rule, `[F-*]` = flow — cite the anchor, never "item N". · **Always-check list:** §0 `[R-CHECK]`.
+> **Updated:** 2026-12-22 · **ACF template:** v2.9.0, DEV profile (database) · **Stable anchors:** `[R-*]` = rule, `[F-*]` = flow — cite the anchor, never "item N". · **Always-check list:** §0 `[R-CHECK]`.
 > **One home per fact:** rules and lessons → this file · schema, RLS, RPC contracts → `PROJECT_CONTEXT.md` · status, backlog and the `F-NNN`/`S-NNN` queues → `ROADMAP.md` · what already happened → `LOGS.md`.
 > **How to read:** hot up to `<!-- end-hot -->` (the `init-project-context` skill reads only that); the rest is cold, opened on demand through the **Map** below. Section numbering is preserved on both sides.
 > **Purpose:** the Supabase database of the hangman game — schema, RLS, game logic in Postgres RPCs, word seed. The Android app (`app-save-the-stickman`) talks to it directly (no own backend), so **this repo is the security boundary**. Product decisions: `app-save-the-stickman/.agents/ROADMAP.md` §8 `P0-01` (single source, never copied here).
 
 ## Reading map (on demand)
-> **Hot** = everything above `<!-- end-hot -->`. **Cold** = sections below the marker, original numbering; open with `Grep '^## <no.>'`/`'^### <no.>'` → `Read` from that line to the next heading. The "Read when" column is the trigger: no trigger, no read.
+> **Hot** = everything above `<!-- end-hot -->`. **Cold** = sections below the marker, original numbering; open with `Grep '^#+ <no.>'` → `Read` from that line to the next heading. The "Read when" column is the trigger: no trigger, no read.
 
 | Section (cold) | What it answers | Read when |
 |---|---|---|
@@ -14,6 +14,9 @@
 | §1.7 `[R-TOOLS]` | inspection tools and project scripts | before choosing a command/tool in a new area |
 | §2.3 Failure signatures | what each recurring Postgres/Supabase error means | `[F-FAIL]`, with the error at hand |
 | §3.7 `[R-ARCH]` | schema, RLS and RPC patterns and lessons | before creating a table, policy, function or migration |
+| §4.x `[R-UI]` | how the game RPCs really behave | before creating or changing a game RPC |
+| §5 `[R-ERR]` | where pgTAP output and the Supabase logs are | reading a test, migration or RPC failure |
+| §7 `[R-README]` | public README standard | before editing `README.md`; a test count, tool version or CI change |
 | §7.1 `[R-CHECKLIST]` | fixed status board format | the operator asks for "checklist", "status", "what is left" |
 | §10 Queues with the app and the suite | `[R-REQRECEIVED]` (`F`/`S`), `[R-DBTOAPP]` (`B`), entry format | an `F`/`S` request arrived; a contract change affects the app; seed change affects the suite |
 | §11 `[R-README]` (status) | README "Project status" sync | before **every** `git commit` |
@@ -56,7 +59,7 @@ Operational discipline checklist, valid for **every** turn, whatever was asked.
 
 ### 0.1 Maintaining this knowledge base `[R-DOC]`
 - **Single source of truth = `.agents/`.** On conflict with other agent files, `.agents/` wins. Product decisions live in the app repo; never copy them here, cite `D-xx`.
-- **Hot × cold:** each file has the `<!-- end-hot -->` marker; a new lesson goes to the cold section of its topic; backlog item = 1 row in `ROADMAP.md` §3 + body in §8; history in `LOGS.md`.
+- **Hot × cold:** each file has the `<!-- end-hot -->` marker; a new lesson goes to the cold section of its topic; backlog item = 1 row in `ROADMAP.md` §3 + body in §8; history in `LOGS.md`. Every numbered cold section has its row in the Map, with a "Read when": write or delete both together.
 - New lesson = 1 line (symptom → cause → rule), dated, with `F`/`S`/item ID. A superseded rule is rewritten in place.
 - `node .agents/lint-agents.js` (called by `pre-commit`) must be green; never work around it.
 - **Profiles (ACF 2.2.0):** §0 holds the rules of every turn; the `<!-- QA -->` blocks (§0.2, §3.3–§3.6) are for test suites, the `<!-- DEV -->` blocks (§0.3, §3.7) for code that ships. This project is DEV.

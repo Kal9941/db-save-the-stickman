@@ -8,7 +8,7 @@ You are opening a work session in this repository. Load the minimum that changes
 This skill is generic. Everything project-specific (multi-tab session registration, environment flags, report format) lives in `.agents/AGENTS.md`, in the **"Project specifics for the skills"** section (`[R-SKILL]`), read in step 1. If the project has no such section, follow only what is here. Section numbers below are the template's: when `AGENTS.md` has a `**ROADMAP map:**` line, use its numbers.
 
 ## File convention (hot/cold pattern)
-- Each `.agents/` file has the `<!-- end-hot -->` marker alone on a line (legacy pt-BR projects: `<!-- fim-quente -->`). **Hot** = everything above it. **Cold** = everything below, with section numbering preserved, opened by `Grep` on the heading (`^### 3.3`) followed by `Read` from that line to the next heading.
+- Each `.agents/` file has the `<!-- end-hot -->` marker alone on a line (legacy pt-BR projects: `<!-- fim-quente -->`). **Hot** = everything above it. **Cold** = everything below, with section numbering preserved, opened by `Grep` on the heading (`^#+ 3.3`) followed by `Read` from that line to the next heading.
 - A section below the marker whose heading ends with `[HOT]` (legacy: `[QUENTE]`) is also read at startup (e.g. an index that routes lookups).
 - The "Reading map" at the top of each file has a **"Read when"** column: that is the trigger to open a cold section. No trigger, no read.
 - `LOGS.md` (when present) is write-only: never read at startup; looked up by `Grep` of issue/PR/test/date.
