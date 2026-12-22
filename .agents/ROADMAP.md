@@ -1,4 +1,4 @@
-# ROADMAP.md — Status, Release Plan, Backlog and Queues · bd-jogo-forca
+# ROADMAP.md — Status, Release Plan, Backlog and Queues · db-save-the-stickman
 
 > **Updated:** 2026-12-22 · **How to read:** hot up to `<!-- end-hot -->` — §1 status, §3 backlog table, §4 open decisions. Cold: §2 release plan, §5 `F-NNN` queue (from the app), §6 `S-NNN` queue (from the Appium suite), §8 item bodies. History: `LOGS.md`.
 
@@ -8,7 +8,7 @@
 - Public hardening (operator 2026-12-18, before the repo goes public): red-team review (mine + an independent subagent) → anti-farm migration `20261218193000_sec_public_hardening.sql` on `dev` and `prod`, QA email helpers for signed-in QA accounts only, word pool private (git-ignored: 2 migrations, `words.test.sql`, `supabase/words/*.json`, `docs/words/`), history rewritten without it, commits re-authored to the GitHub noreply address, published as the new public repo `Kal9941/db-save-the-stickman`; `B-013` done by the app (0.7.6.1), acknowledged.
   - Not done (low): `guess_letter`/`use_hint` lock the row by id before checking the owner; daily-word sharing between two accounts is inherent. — same source as `PROJECT_CONTEXT.md` §1.
 - **Queues:** `F-NNN` (§5): none open · `S-NNN` (§6): none open (F-009…F-013, S-003…S-006 archived 2026-12-18; F-014…F-016 archived 2026-12-20; S-007, S-008 archived 2026-12-21) · `B-NNN` opened by me (app §6): `B-007`, `B-008`, `B-010`…`B-013` done and acknowledged; `B-009` (`prod` environment) done 2026-12-21, acknowledged (Google sign-in on `prod` still open in the app's `R6-01`) · `B-014` (email login dropped) done (app 0.7.7.3, D-56), acknowledged. Closed requests: `LOGS.md` §1.
-- **Repository:** branch `master`, remote `origin` = public GitHub repo `Kal9941/db-save-the-stickman` (history rewritten 2026-12-18 without the private word pool; the old private repo was deleted).
+- **Repository:** branch `main`, remote `origin` = public GitHub repo `Kal9941/db-save-the-stickman` (history rewritten 2026-12-18 without the private word pool; the old private repo was deleted).
   - **Environment:** Supabase CLI via `npx supabase` (3.6.0); Docker 29.10.1 (Docker Desktop must be running before `supabase test db`); linked to `jogo-forca-dev` (sa-east-1); local and `dev` migrations in sync (25, 2026-12-21), `prod` has the first 23. `prod` (`jogo-forca-prod`) created 2026-12-17: first 23 migrations applied (F-014/F-015/Q-03 on 2026-12-21, operator request; next ones only when the operator asks) (read-only check: 900 words, empty QA allow-lists, ranking baseline only at that check; the app's `prod` smoke ran on 2026-12-21, `B-009`).
 
 ---
@@ -49,13 +49,13 @@
 ### R4 — Engagement
 - [x] Streak, milestone bonus, weekly ranking (`R4-01`, `F-009`) — on `dev` 2026-12-14 (`LOGS.md` §2)
 
-## 5. Queue of requests from the app (`app-jogo-forca`) — prefix `F-NNN`
+## 5. Queue of requests from the app (`app-save-the-stickman`) — prefix `F-NNN`
 > Open entry for the app's session. Format in `AGENTS.md` §10. The app opens items `open`; this session triages and closes them; a closed item leaves after the app's `Ack` (`AGENTS.md` `[R-QUEUE]`).
 
 ### Requests
 - (none open; closed and acknowledged requests are in `LOGS.md` §1)
 
-## 6. Queue of requests from the Appium suite (`appium-jogo-forca`) — prefix `S-NNN`
+## 6. Queue of requests from the Appium suite (`appium-save-the-stickman`) — prefix `S-NNN`
 > Open entry for the suite's session: test data, fixed words, test accounts, dev-only seeds. Bugs seen by the suite go to the app (`Q-NNN`), not here.
 
 ### Requests

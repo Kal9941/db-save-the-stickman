@@ -21,6 +21,11 @@ This skill is generic. Everything project-specific (multi-tab session registrati
 4. **Measure the real state, not only the documented one:** `grep -n "it\.only\|context\.only\|describe\.only"` and `grep -n "\.skip("` in the specs (or the isolation/skip marks `AGENTS.md` `[R-ONLY]` defines); locks and active sessions if the project uses them; `git status --short`. Any divergence between docs and code goes into the report.
 5. **Load the active rules** from the hot part of `AGENTS.md`: discipline checklist, diagnostic budget, isolation/skip lifecycle (`[R-ONLY]`), test execution, multi-session, docs sync. Map the canonical counts (`[R-COUNT]`; `PROJECT_CONTEXT.md` §1, `ROADMAP.md` §1) and the coverage index (`PROJECT_CONTEXT.md` §10.0 or equivalent).
 
+6. **Merge policy, once per project:** `Grep '\*\*(Merge policy|Política de merge):\*\*' .agents/AGENTS.md`. When the line is missing or still holds a `{{...}}` placeholder, ask the operator with the question tool (`[R-ASK]`) before finishing, and write the answer in `AGENTS.md` §6.3 (create the line if needed). When it is filled in, never ask again. Options:
+   - `auto-on-green` (recommended): the agent merges a PR once CI is green; a PR with no CI check waits for the operator.
+   - `manual`: the operator merges every PR.
+   - another rule: record it in the operator's words, in one sentence.
+
 ## Confirmation report (compact, without dumping what was read; in the operator's language)
 - 🔖 **Session:** whatever the `[R-SKILL]` subsection asks for (tab label, other active tabs, daily cleanup, third-party locks). Omit if the project is not multi-tab.
 - ✅ **Files read:** file and line range read (e.g. `AGENTS.md` 1–270, up to the marker; `PROJECT_CONTEXT.md` 1–98 + §10.0).

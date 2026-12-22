@@ -1,9 +1,9 @@
-# AGENTS.md — Agent Operating Rules · bd-jogo-forca
+# AGENTS.md — Agent Operating Rules · db-save-the-stickman
 
-> **Updated:** 2026-12-22 · **ACF template:** v2.7.0, DEV profile (database) · **Stable anchors:** `[R-*]` = rule, `[F-*]` = flow — cite the anchor, never "item N". · **Always-check list:** §0 `[R-CHECK]`.
+> **Updated:** 2026-12-22 · **ACF template:** v2.8.0, DEV profile (database) · **Stable anchors:** `[R-*]` = rule, `[F-*]` = flow — cite the anchor, never "item N". · **Always-check list:** §0 `[R-CHECK]`.
 > **One home per fact:** rules and lessons → this file · schema, RLS, RPC contracts → `PROJECT_CONTEXT.md` · status, backlog and the `F-NNN`/`S-NNN` queues → `ROADMAP.md` · what already happened → `LOGS.md`.
 > **How to read:** hot up to `<!-- end-hot -->` (the `init-project-context` skill reads only that); the rest is cold, opened on demand through the **Map** below. Section numbering is preserved on both sides.
-> **Purpose:** the Supabase database of the hangman game — schema, RLS, game logic in Postgres RPCs, word seed. The Android app (`app-jogo-forca`) talks to it directly (no own backend), so **this repo is the security boundary**. Product decisions: `app-jogo-forca/.agents/ROADMAP.md` §8 `P0-01` (single source, never copied here).
+> **Purpose:** the Supabase database of the hangman game — schema, RLS, game logic in Postgres RPCs, word seed. The Android app (`app-save-the-stickman`) talks to it directly (no own backend), so **this repo is the security boundary**. Product decisions: `app-save-the-stickman/.agents/ROADMAP.md` §8 `P0-01` (single source, never copied here).
 
 ## Reading map (on demand)
 > **Hot** = everything above `<!-- end-hot -->`. **Cold** = sections below the marker, original numbering; open with `Grep '^## <no.>'`/`'^### <no.>'` → `Read` from that line to the next heading. The "Read when" column is the trigger: no trigger, no read.
@@ -37,7 +37,7 @@ Operational discipline checklist, valid for **every** turn, whatever was asked.
 | Reading or updating a request queue (here or in a sibling repository) | `[R-QUEUE]`: `Grep` the open statuses only (`Status:\*\* (open\|in triage\|in progress\|blocked)`), never read a whole queue; when you handle the closing result of a request **you** opened, add `- **Ack:** YYYY-MM-DD` to its block (never on `blocked`, which is still pending); a closed **and** acknowledged request in **this** repository's queue leaves `ROADMAP.md` and becomes 1 line in `LOGS.md` §1 |
 | Session start, and whenever `init-project-context`/`update-context` runs | `[R-REQRECEIVED]` (§10), `[R-QUEUE]`: `Grep` the open items of `ROADMAP.md` §5 (`F-NNN` from the app) and §6 (`S-NNN` from the Appium suite) — every `open` item is triaged in this session. |
 | Operator asks for a **checklist**/status | `[R-CHECKLIST]` (§7.1): fixed format, queues re-read on disk. |
-| Operator asks to **commit** (never commit otherwise, `[R-COMMITOK]`) | `[R-PUSH]`: commit **and `git push origin master`** in the same turn; only `master`, never branch/PR. No remote yet → say the push is pending. |
+| Operator asks to **commit** (never commit otherwise, `[R-COMMITOK]`) | `[R-PUSH]`: commit on a branch, push, open the PR and merge by the policy of §6.3 in the same turn; never a commit straight on `main`. |
 | Before **every** `git commit` | `[R-PRIVATE]`: the repo is going **public** (recruiters, operator 2026-12-13) — `bash .agents/check-private.sh` must print `OK` (no tracked file matching `.gitignore`, every sensitive path class ignored, no key/token/project ref in the staged diff). A new kind of sensitive file → add it to `.gitignore` **and** to the script's path list in the same commit. Never commit the project ref/URL, keys, real user ids/emails (fixtures use `example.com` and placeholder UUIDs; real dev copies end in `.local.sql`). A secret that reached any commit is **rotated**, not just removed (history stays public). |
 | Before **every** `git commit` | `[R-README]` (status, §11) checked against `ROADMAP.md` §1–§2. |
 | Reporting a test or gate run | `[R-RESULT]`: command + passed / failed / skipped / flaky / not run. Zero tests executed, or fewer than expected, is not a pass |
@@ -68,7 +68,7 @@ Operational discipline checklist, valid for **every** turn, whatever was asked.
 |---|---|
 | Any schema/RLS/RPC change | `[R-SEC]` (§1.1): the client is untrusted; RLS on every table; game state and scoring only through `security definer` RPCs with `search_path` pinned; never a service-role key in the repo. **Every change is a new migration** (`[R-MIGR]`); a pgTAP test proves grant **and** denial (`[R-TEST]`). |
 | Applying to a remote project | `[R-ENV]`: `dev` only, by me, after `supabase test db` green locally; **`prod` only when the operator asks**, never on my own. |
-| A change alters a contract the app uses (RPC signature/return, table the app reads, error code) or the app must adopt something | `[R-DBTOAPP]` (`[R-REQOUT]`, §10): open a `B-NNN` in `app-jogo-forca/.agents/ROADMAP.md` §6 **at once, without asking**; never break a contract silently. Prefer additive changes; a breaking change needs the operator's OK (`[R-ASK]`). |
+| A change alters a contract the app uses (RPC signature/return, table the app reads, error code) or the app must adopt something | `[R-DBTOAPP]` (`[R-REQOUT]`, §10): open a `B-NNN` in `app-save-the-stickman/.agents/ROADMAP.md` §6 **at once, without asking**; never break a contract silently. Prefer additive changes; a breaking change needs the operator's OK (`[R-ASK]`). |
 | Implementing a migration, RPC or fix | `[R-TDD]`: a fix carries a pgTAP test **seen failing** before it; a new migration or RPC has tests for its acceptance criteria, one error path and the **denied** path (`[R-TEST]`). Run the tests that cover the touched objects, not only the new one |
 | Writing or changing error handling | `[R-ERRPATH]`: never swallow an error or return a default, mock or placeholder in its place unless the contract says so; a changed handler has a test of its error path |
 | Before applying to `dev` or proposing a commit | `[R-GATES]`: `supabase test db` green locally **on the final diff**, reported as `[R-RESULT]` (and on `dev` after the push, `[R-ENV]`); a red gate is reported, never hidden |
@@ -145,7 +145,7 @@ Operational discipline checklist, valid for **every** turn, whatever was asked.
 ### 6.1 `init-project-context`
 1. Single session, no tab label.
 2. Besides the hot part, read `PROJECT_CONTEXT.md` §10.0 (`[HOT]`).
-3. **Queues on disk:** `Grep "Status:\*\* open\|in triage\|in progress"` in `ROADMAP.md` §5 (`F`) and §6 (`S`) — every `open` is triaged now; `B-NNN` I opened in `app-jogo-forca/.agents/ROADMAP.md` §6 (status belongs to the app). **Always arm `request-monitor`** (invoke the skill) before the report, even with every queue empty — never skip it on my own judgment (usage cost included); only the operator can waive it.
+3. **Queues on disk:** `Grep "Status:\*\* open\|in triage\|in progress"` in `ROADMAP.md` §5 (`F`) and §6 (`S`) — every `open` is triaged now; `B-NNN` I opened in `app-save-the-stickman/.agents/ROADMAP.md` §6 (status belongs to the app). **Always arm `request-monitor`** (invoke the skill) before the report, even with every queue empty — never skip it on my own judgment (usage cost included); only the operator can waive it.
 4. **Environment, check only:** `docker ps` (local stack up?), `supabase status`, `supabase migration list --linked` (dev in sync with the repo?).
 5. **Report:** ✅ files read · 📌 current release and what is left · 🚨 §3 titles · 📬 `F`/`S` open, `B` pending · 🗄️ local stack and dev sync. Close with *"Full context loaded and operating rules active. Ready for the next command."*
 - §6.2–§6.4 live in the cold part: only their skill reads them.
@@ -164,7 +164,10 @@ Operational discipline checklist, valid for **every** turn, whatever was asked.
 ### 6.3 `pre-commit` (cold: read by the skill itself)
 - Environment flags: none. `[R-PRIVATE]`: after `git add`, `bash .agents/check-private.sh` must print `OK` (replaces the manual secret grep).
 - Docs: lint green; `[R-README]` status; `PROJECT_CONTEXT.md` §8 in the same commit as any RPC change; no `F`/`S` `done` without its `LOGS.md` entry.
-- Message `[R-COMMIT]`. Branch policy: `master` only, push in the same turn (`[R-PUSH]`); `git add` by named file.
+- Message `[R-COMMIT]`; `git add` by named file.
+- **Branches:** the main branch is `main` and changes only through a pull request. A large feature (several items or sessions) gets one feature branch that collects the work; everything else is a short branch and its PR at once. Names: `<type>/<short-name>`.
+- **Merge policy:** `auto-on-green` (operator, 2026-12-22): the agent merges when CI is green; a PR with no CI check waits for the operator.
+- **Merge:** squash, with the PR title as the commit title, and the branch is deleted. Never merge a red PR, one in conflict or one with a pending review or question.
 - Blocking checks: docs lint green; `supabase test db` green; `bash .agents/check-private.sh` OK.
 
 ### 1.2.1 Measurement and diagnostic techniques `[R-DIAG]` (cold)
@@ -196,7 +199,7 @@ Operational discipline checklist, valid for **every** turn, whatever was asked.
 | Practice pack (2026-12-14, F-008) | Online pool and offline pack never share a word (D-24): `validate.js` with `--exclude` both ways on any change to either; dev QA words are refused in both. Blind check with `--model haiku --batch 10`: 150 words in ~100 calls; first pass ~60% (hint 1 gives away famous medium words; translations such as `pipa` for KITESURFE; spelling variants like RÚGBI/Rugby, CUSCUZ/cuzcuz → replace the word). Haiku answers are noisy: read the guesses before rewriting. | R1-03 cost (~3,000 calls) vs. ~100 here |
 | Lazy state change (2026-12-13, F-006) | A `raise` rolls back every write of the same call: an RPC cannot both persist a state change and fail. Persist it in non-raising paths (`start_daily`, `daily_status`, `get_game` → `expire_stale_daily`) and only raise in the moving ones (`guess_letter`/`use_hint` → `JF011`). | first draft finished the stale daily game and raised in the same call |
 | Guest vs. logged-in (2026-12-13, F-005) | Login-only RPCs check `private.is_anonymous(auth.uid())` (`auth.users.is_anonymous`; unknown id = anonymous), never the JWT claim; pgTAP fixtures set `is_anonymous` on `auth.users`. | the table is the source of truth and survives a guest → Google link |
-| Additive JSON (2026-12-13, F-006) | The app decodes RPC JSON with `ignoreUnknownKeys` (`app-jogo-forca` `GameRepository`/`ConfigJson`), so new keys are additive; `game_start.test.sql` pins the exact state keys and must gain each new one. | `kind` broke only that test |
+| Additive JSON (2026-12-13, F-006) | The app decodes RPC JSON with `ignoreUnknownKeys` (`app-save-the-stickman` `GameRepository`/`ConfigJson`), so new keys are additive; `game_start.test.sql` pins the exact state keys and must gain each new one. | `kind` broke only that test |
 | Derived scores (2026-12-14, F-009) | A value that depends on other games at finish time (streak, its bonus) is stored on the finished game as a snapshot, never recomputed on read: `private.game_state` rebuilds `breakdown` on every read, only `total` comes from the row. | a computed streak would change old breakdowns the next day |
 | Shared `dev` data (2026-12-14, F-009; 2026-12-18) | Remote pgTAP runs see real players' games of today: an assertion on a daily/weekly position counts only the existing rows that rank ahead under the same tie-break (`daily.test.sql` `pos_base`: perfect winners), or compares positions relatively. | `daily.test.sql` failed on `dev` twice |
 | Remote CLI commands (2026-12-21, S-008) | Never run two `supabase ... --linked`/`--remote` commands at the same time: one of them failed with `28P01` for `cli_login_postgres` after ~3 min of retries; alone it passed. Likely cause: each command resets that temporary role's password. | `test db` and `migration list` in parallel on `dev` |
@@ -218,19 +221,19 @@ Operational discipline checklist, valid for **every** turn, whatever was asked.
 |---|---|---|---|---|
 | incoming | app → here | `.agents/ROADMAP.md` §5 | `F` | `open,in-triage,acked` |
 | incoming | suite → here | `.agents/ROADMAP.md` §6 | `S` | `open,in-triage,acked` |
-| results | here → app | `../app-jogo-forca/.agents/ROADMAP.md` §6 | `B` | `done,refused` |
-- Specs: `"incoming|.agents/ROADMAP.md|F,S|open,in-triage,acked" "results|../app-jogo-forca/.agents/ROADMAP.md|B|done,refused"`.
+| results | here → app | `../app-save-the-stickman/.agents/ROADMAP.md` §6 | `B` | `done,refused` |
+- Specs: `"incoming|.agents/ROADMAP.md|F,S|open,in-triage,acked" "results|../app-save-the-stickman/.agents/ROADMAP.md|B|done,refused"`.
 - Handled on its own: a new/changed RPC, policy, index, seed or test data that follows a decision already taken, with no product/UX choice, no conflict with `[R-SEC]` (a request that weakens it is `refused` with the reason) and no external credential missing. Steps: `in triage` with the plan → pgTAP test first (allowed + denied) → migration → `supabase db reset && supabase test db` green → push to `dev`, never `prod` (`[R-ENV]`) → `PROJECT_CONTEXT.md` §7/§8/§9 → `done on YYYY-MM-DD` → if the app must adopt something, open a `B-NNN` (`[R-DBTOAPP]`); for an `S-NNN`, list the fixed data in `PROJECT_CONTEXT.md` §9.
 - Always asks the operator: everything else; never edit an item another session already triaged (comment instead).
 
 ## 7. Public README standard `[R-README]`
-- Same standard as the other repositories of Kal9941 (`app-jogo-forca/.agents/AGENTS.md` §7 is the copy to follow); the "Project status" block lives in the `🔮 Roadmap` section (§11 here). Never the project URL, keys or real user data.
+- Same standard as the other repositories of Kal9941 (`app-save-the-stickman/.agents/AGENTS.md` §7 is the copy to follow); the "Project status" block lives in the `🔮 Roadmap` section (§11 here). Never the project URL, keys or real user data.
 
 ### 7.1 Status board `[R-CHECKLIST]`
-One monospaced code block, read on the spot: blocks `RELEASES` (`ROADMAP.md` §2) · `REQUESTS FROM THE APP (F)` (§5) · `REQUESTS FROM THE SUITE (S)` (§6) · `REQUESTS TO THE APP (B)` (status from `app-jogo-forca/.agents/ROADMAP.md` §6) · `REPOSITORY`. Two columns `✅ DONE` / `⏳ PENDING` per release; request blocks with one `✅` and one `⏳` line, items `ID name` separated by ` · `; title `CHECKLIST · YYYY-MM-DD`; fits one screen.
+One monospaced code block, read on the spot: blocks `RELEASES` (`ROADMAP.md` §2) · `REQUESTS FROM THE APP (F)` (§5) · `REQUESTS FROM THE SUITE (S)` (§6) · `REQUESTS TO THE APP (B)` (status from `app-save-the-stickman/.agents/ROADMAP.md` §6) · `REPOSITORY`. Two columns `✅ DONE` / `⏳ PENDING` per release; request blocks with one `✅` and one `⏳` line, items `ID name` separated by ` · `; title `CHECKLIST · YYYY-MM-DD`; fits one screen.
 
 ## 10. Queues with the app and the Appium suite
-- **Pairs (prefix = origin → receiver; the queue lives in the receiver; IDs never reused):** `F-NNN` app → db (`ROADMAP.md` §5 here) · `S-NNN` suite → db (`ROADMAP.md` §6 here, test data and seeds) · `B-NNN` db → app (`app-jogo-forca/.agents/ROADMAP.md` §6) · `Q-NNN` suite → app and `T-NNN` app → suite do not involve this repo.
+- **Pairs (prefix = origin → receiver; the queue lives in the receiver; IDs never reused):** `F-NNN` app → db (`ROADMAP.md` §5 here) · `S-NNN` suite → db (`ROADMAP.md` §6 here, test data and seeds) · `B-NNN` db → app (`app-save-the-stickman/.agents/ROADMAP.md` §6) · `Q-NNN` suite → app and `T-NNN` app → suite do not involve this repo.
 - **`[R-REQRECEIVED]`:** every `open` `F`/`S` is triaged at session start and on monitor warnings: `in triage` with the plan → implement (test first) → `done on YYYY-MM-DD`, or `refused: reason` when it contradicts a product decision or `[R-SEC]` (e.g. "return the word to the client"). A request needing a product decision → `[R-ASK]` and the question recorded in the block.
 - **`[R-DBTOAPP]`:** a new or changed contract the app must adopt → `B-NNN` in the app's §6, citing the RPC and the `PROJECT_CONTEXT.md` §8 row. An `F-NNN` done that only needs the app to adopt it also gets a `B-NNN`. In other repositories I only write the items **I** open, always additive.
 - **Seeds for the suite (`S-NNN`):** test data (fixed words, test accounts) lives in `supabase/seed.sql` or a dedicated test-seed migration applied only to `dev`; never in `prod`. Fixed test words are listed in `PROJECT_CONTEXT.md` §9 — the suite reads them there.
