@@ -15,7 +15,8 @@ delete from auth.users where email like 'qa-report-%@example.com';
 update public.profiles set nickname = null;
 insert into public.categories (name) values ('Teste QA denuncia');
 insert into public.words (word, category_id, difficulty, hints)
-values ('PALAVRAQADENUNCIA', (select id from public.categories where name = 'Teste QA denuncia'), 'medium', array['d1', 'd2', 'd3']);
+select w, (select id from public.categories where name = 'Teste QA denuncia'), 'medium', array['d1', 'd2', 'd3']
+from unnest(array['PALAVRAQADENUNCIA', 'PALAVRAFORADALISTA']) w; -- the second one is for the seeded games (CI has no word pool)
 insert into auth.users (id, aud, role, email, is_anonymous) values
   ('a9000000-0000-0000-0000-000000000001', 'authenticated', 'authenticated', 'rep-player@example.com', false),
   ('e9000000-0000-0000-0000-000000000001', 'authenticated', 'authenticated', 'qa-reports@example.com', false);
