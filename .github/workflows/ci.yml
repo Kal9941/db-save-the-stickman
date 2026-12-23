@@ -53,3 +53,7 @@ jobs:
           BASE: origin/${{ github.base_ref }}
           PR_TITLE: ${{ github.event.pull_request.title }}
           PR_BODY: ${{ github.event.pull_request.body }}
+      - name: Existing tests changed (warning only)
+        run: node .agents/guards/check-tests.js "$BASE"
+        env:
+          BASE: origin/${{ github.base_ref }}
