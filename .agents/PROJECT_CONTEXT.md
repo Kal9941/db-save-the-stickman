@@ -1,6 +1,6 @@
 # PROJECT_CONTEXT.md — Master Architecture and Domain Context · db-save-the-stickman
 
-> **Updated:** 2026-12-21 · Working rules: `AGENTS.md` · Status, backlog and queues: `ROADMAP.md` · History: `LOGS.md`.
+> **Updated:** 2026-12-23 · Working rules: `AGENTS.md` · Status, backlog and queues: `ROADMAP.md` · History: `LOGS.md`.
 > **How to read:** hot up to `<!-- end-hot -->` (§1–§5) plus §10.0 `[HOT]`; the rest is cold, opened on demand through the **Map** below. Numbering preserved.
 
 ## Reading map (on demand)
@@ -22,9 +22,12 @@ Supabase database of the hangman game (`app-save-the-stickman`): schema, RLS, ga
 | Area | Qty | Scope | Notes |
 |---|---|---|---|
 | Migrations | 25 (2 private) | `supabase/migrations` | R1-02 core schema · R1-04 game RPCs · F-002 words_solved · R1-03 words · S-001 QA players · R2 nickname · R2 daily · R2 rankings · R2 daily unavailable · R4 streak + weekly · S-003 QA streak helpers · F-010 nickname filter · S-004 QA email helpers · word batch 2 · F-011 nickname changes · F-012 ranking periods · S-005 QA nickname changes · S-006 QA clear nickname · F-013 monthly level · public hardening · F-014 min app version · F-015 delete_my_account · Q-03 drop QA email helpers · S-007 QA disposable account · S-008 QA ranking turns — the first 23 applied locally, on `dev` and on `prod` (2026-12-21); S-007 and S-008 locally and on `dev` (2026-12-21), not on `prod` yet. The 2 word-pool migrations (R1-03, batch 2) are private: git-ignored, kept locally, applied like the others |
-| pgTAP assertions | 420 | `supabase/tests` | `schema` 32 · `rls` 21 · `game_start` 17 · `game_guess` 35 · `game_hint` 17 · `game_get` 10 · `words` 7 (private) · `qa_players` 24 · `nickname` 41 · `daily` 29 · `ranking` 18 · `ranking_periods` 20 · `streak` 30 · `qa_streak` 12 · `qa_email` 5 (removal check) · `monthly_level` 21 · `anti_farm` 17 · `app_version` 8 · `account_deletion` 16 · `qa_disposable` 24 · `qa_turns` 16 — 420 green locally and on `dev` (2026-12-21) |
-| **Total tests** | **420** | | |
-| Word tooling (`node:test`) | 27 | `supabase/words/lib.test.js` | `node --test supabase/words/lib.test.js` (a directory argument fails on Node 26) |
+
+| Test type | Qty | Scope | Notes |
+|---|---|---|---|
+| pgTAP | 420 | `supabase/tests` | `schema` 32 · `rls` 21 · `game_start` 17 · `game_guess` 35 · `game_hint` 17 · `game_get` 10 · `words` 7 (private) · `qa_players` 24 · `nickname` 41 · `daily` 29 · `ranking` 18 · `ranking_periods` 20 · `streak` 30 · `qa_streak` 12 · `qa_email` 5 (removal check) · `monthly_level` 21 · `anti_farm` 17 · `app_version` 8 · `account_deletion` 16 · `qa_disposable` 24 · `qa_turns` 16 — 420 green locally and on `dev` (2026-12-21) |
+| `node:test` | 27 | word tooling: `supabase/words/lib.test.js` | `node --test supabase/words/lib.test.js` (a directory argument fails on Node 26) |
+| **Total tests** | **447** | | <!-- R-COUNT --> |
 
 ---
 

@@ -2,13 +2,13 @@
 
 ![Supabase CLI](https://img.shields.io/badge/Supabase%20CLI-3.6.0-3FCF8E?style=for-the-badge&logo=supabase&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)
-![pgTAP](https://img.shields.io/badge/pgTAP-420%20assertions-2E7D32?style=for-the-badge)
+![pgTAP](https://img.shields.io/badge/pgTAP-420%20assertions-2E7D32?style=for-the-badge) <!-- R-COUNT: pgTAP -->
 ![RLS](https://img.shields.io/badge/RLS-default%20deny-B71C1C?style=for-the-badge)
 [![AI Governance](https://img.shields.io/badge/AI%20Governance-ACF-1B2A4A?style=for-the-badge)](#-ai-agent-governance-agents)
 [![CI](https://img.shields.io/github/actions/workflow/status/Kal9941/db-save-the-stickman/ci.yml?branch=main&style=for-the-badge&label=CI)](https://github.com/Kal9941/db-save-the-stickman/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow?style=for-the-badge)](LICENSE)
 
-> **447 tests** (420 pgTAP + 27 `node:test`) · Supabase (Postgres 17, RLS, `security definer` RPCs) · the database behind "Salve o Boneco": the hidden word, the score and the levels live here, never on the device.
+> **447 tests** (420 pgTAP + 27 `node:test`) · Supabase (Postgres 17, RLS, `security definer` RPCs) · the database behind "Salve o Boneco": the hidden word, the score and the levels live here, never on the device. <!-- R-COUNT --> <!-- R-COUNT: pgTAP --> <!-- R-COUNT: node:test -->
 
 > **Language Note:** code, docs and commits are in English; seed words and hints are pt-BR.
 
@@ -41,7 +41,7 @@
 The Android app ([`app-save-the-stickman`](https://github.com/Kal9941/app-save-the-stickman)) calls PostgREST RPCs with the user's JWT (anonymous guest sessions included). Every RPC is `security definer`, checks `auth.uid()`, and works on fully qualified names; helper logic lives in a `private` schema that no client role can reach. Clients only `select` their own rows where reading is allowed.
 
 ## 🧪 Test Distribution
-| Suite | Assertions | Covers |
+| Suite | Tests | Covers |
 |---|---|---|
 | `schema.test.sql` | 32 | tables, columns, defaults, constraints, private schema |
 | `rls.test.sql` | 21 | policies and grants per role |
@@ -64,7 +64,8 @@ The Android app ([`app-save-the-stickman`](https://github.com/Kal9941/app-save-t
 | `qa_turns.test.sql` | 16 | QA helper: unseen closed ranking periods on demand for the listed QA account; no other snapshot changed |
 | `account_deletion.test.sql` | 16 | account deletion: guest and linked, every own row gone (auth user, identity, profile, games, ranking history), nothing of others touched |
 | `app_version.test.sql` | 8 | minimum app version: readable by anon and signed-in clients, never writable by them |
-| `supabase/words/lib.test.js` | 27 | pool validation, evaluator scoring, SQL generation |
+| `supabase/words/lib.test.js` | 27 | pool validation, evaluator scoring, SQL generation <!-- R-COUNT: node:test --> |
+| **Total** | **447** | 420 pgTAP + 27 `node:test` <!-- R-COUNT --> |
 
 ## ⚙️ Getting Started
 Requires Docker and Node.
