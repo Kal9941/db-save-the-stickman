@@ -5,6 +5,7 @@
 
 ## 1. Validations and increments
 > One line per event, most recent first: `- <YYYY-MM-DD> (<session>) · <file/identifiers> · request · result`.
+- 2026-12-23 (acf) · `.agents/`, `README.md` · operator request · ACF v2.10.0: test count corrected from 420 to 447 (420 pgTAP + 27 `node:test`, recounted in the code), with `R-COUNT` anchors in every line that states it; no test changed.
 - 2026-12-22 (acf) · `.agents/` · operator request · ACF v2.9.0: the lint requires a Reading map row for each cold section and counts `[HOT]` in backticks; guard, watcher and `pre-commit` fixes. Rows added to the Reading map: §4.x, §5, §7.
 - 2026-12-22 (acf) · `.agents/`, `.github/` · operator request · ACF v2.8.0: merge policy `auto-on-green`, `main` only through squash PRs, commit messages checked on CI; folder renamed from `bd-jogo-forca` to `db-save-the-stickman`, branch `master` to `main`.
 - 2026-12-22 (acf) · `.agents/` · operator request · ACF v2.7.0: `ask-destructive.js` no longer asks when nothing is lost (temporary folders, build output, local database reset, text); `[R-DESTRUCT]` and `[R-QUEUE]` adjusted; docs lint green.

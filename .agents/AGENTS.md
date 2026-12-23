@@ -1,6 +1,6 @@
 # AGENTS.md — Agent Operating Rules · db-save-the-stickman
 
-> **Updated:** 2026-12-22 · **ACF template:** v2.9.0, DEV profile (database) · **Stable anchors:** `[R-*]` = rule, `[F-*]` = flow — cite the anchor, never "item N". · **Always-check list:** §0 `[R-CHECK]`.
+> **Updated:** 2026-12-23 · **ACF template:** v2.10.0, DEV profile (database) · **Stable anchors:** `[R-*]` = rule, `[F-*]` = flow — cite the anchor, never "item N". · **Always-check list:** §0 `[R-CHECK]`.
 > **One home per fact:** rules and lessons → this file · schema, RLS, RPC contracts → `PROJECT_CONTEXT.md` · status, backlog and the `F-NNN`/`S-NNN` queues → `ROADMAP.md` · what already happened → `LOGS.md`.
 > **How to read:** hot up to `<!-- end-hot -->` (the `init-project-context` skill reads only that); the rest is cold, opened on demand through the **Map** below. Section numbering is preserved on both sides.
 > **Purpose:** the Supabase database of the hangman game — schema, RLS, game logic in Postgres RPCs, word seed. The Android app (`app-save-the-stickman`) talks to it directly (no own backend), so **this repo is the security boundary**. Product decisions: `app-save-the-stickman/.agents/ROADMAP.md` §8 `P0-01` (single source, never copied here).
@@ -49,6 +49,7 @@ Operational discipline checklist, valid for **every** turn, whatever was asked.
 | Before writing a function, component, page object, step or helper | `[R-REUSE]`: search for an existing one and extend it; a replacement removes what it replaces in the same change |
 | Adding a dependency | `[R-DEPS]`: only if the current stack cannot do it; confirm the exact name in the official registry, pin it, commit the lockfile, name it in the summary |
 | Fixing a failure | `[R-DIAG]`: 2 attempts on the same cause or 3 fixes on the same target → stop and ask; `[R-CAUSE]`: real defect × test/environment error |
+| Writing or changing a test count anywhere | `[R-COUNT]` (§1.1 `R-TEST`): the line ends with `<!-- R-COUNT -->`; after a change, `Grep 'R-COUNT'` and update every anchored line in the same turn |
 | Closing the turn | `[R-SYNC]`: docs synced in the same turn (`PROJECT_CONTEXT.md` §8 on any RPC change); summary of what was touched (`[R-TOUCHED]`) |
 | Writing a comment, commit or doc | `[R-COMMENT]`: English (seed content and user-facing error messages in pt-BR); `[R-COMMIT]`: Conventional Commits in English, no AI attribution |
 | First action of every session | `[R-START]`: run `init-project-context` before reading an issue, investigating or editing, even when the operator opens with a direct request |
@@ -94,7 +95,7 @@ Operational discipline checklist, valid for **every** turn, whatever was asked.
 | `R-TOUCHED` | Every turn summary lists what was created/changed (migration, function, policy, test). |
 | `R-SEC` | RLS enabled on every table in `public`; default deny. Clients never `insert`/`update`/`delete` game, score or profile-points rows: only `security definer` functions with `set search_path = ''` and fully qualified names, which check `auth.uid()`. A function never returns the hidden word before the game ends. No secret (service-role key, DB password) in the repo or in logs. |
 | `R-MIGR` | Schema changes only through `supabase migration new <name>`; an applied migration is never edited (fix = new migration). The seed (`supabase/seed.sql`) is idempotent; production word changes ship as migrations (`D-11`). |
-| `R-TEST` | Every table policy and RPC has pgTAP tests in `supabase/tests/` proving the allowed **and** the denied path (anon, other user, guest vs. logged-in). `[R-COUNT]`: canonical count = static pgTAP assertions per file (`plan(n)`). `[R-ONLY]`: no isolation or skip mark (`.only`, `skip`, `todo`) is ever committed. |
+| `R-TEST` | Every table policy and RPC has pgTAP tests in `supabase/tests/` proving the allowed **and** the denied path (anon, other user, guest vs. logged-in). `[R-COUNT]`: canonical count = static pgTAP assertions per file (`plan(n)`) + `node:test` tests of the word tooling (details in §1.5). `[R-ONLY]`: no isolation or skip mark (`.only`, `skip`, `todo`) is ever committed. |
 
 ### 1.2 Diagnostic budget `[R-DIAG]`
 | Trigger | Limit | Action when reached |
@@ -111,6 +112,7 @@ Operational discipline checklist, valid for **every** turn, whatever was asked.
 - Not applicable: single session. Before committing, `git status`/`git diff` only.
 
 ### 1.5 Documentation sync `[R-SYNC]`
+- **Test count `[R-COUNT]`:** source = the Total row of `PROJECT_CONTEXT.md` §1 (tests only, one row per type). A line that states the total, in any `.md`, ends with `<!-- R-COUNT -->`; one that states a type, with `<!-- R-COUNT: pgTAP -->` or `<!-- R-COUNT: node:test -->` (in a table, inside the last cell). New mention = its anchor in the same edit; never in a code block. After adding or removing tests: recount, then update every line `Grep 'R-COUNT'` finds; the lint compares them. `LOGS.md` keeps the number of its day.
 - New/changed RPC, table or policy → `PROJECT_CONTEXT.md` §7 (RLS matrix) / §8 (RPC contract) in the same commit — the app and the suite read the contract **there**.
 - Delivered item → `[x]` in `ROADMAP.md` §2, ≤ 3 lines in `LOGS.md` §2; `F`/`S` handled → `done on YYYY-MM-DD`.
 - Closed request (`[R-QUEUE]`) → stays in the queue until the requester adds `- **Ack:** YYYY-MM-DD` (its monitor must see the closing status); then it leaves `ROADMAP.md` as 1 line in `LOGS.md` §1 (`<ID> (<origin>) · <status>: <result>`). `ROADMAP.md` §1 lists only open or unacknowledged requests.

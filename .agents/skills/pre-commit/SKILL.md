@@ -22,6 +22,7 @@ This skill is generic. What is project-specific — `env` flags, protected branc
 ## 3. Documentation
 - If `/update-context` already ran, treat `.agents/` as the correct source and check the README against it (counts, inventory, new commands/scripts) — do not re-derive from the diff.
 - Otherwise, derive from the diff (`git diff HEAD`): canonical count per `[R-COUNT]` (one per test case, `Examples` rows included; never `describe`/`context` nor browsers/devices), inventory suite → context, new commands/scripts.
+- When the diff adds or removes tests: recount, update `PROJECT_CONTEXT.md` §1, then every line `Grep 'R-COUNT'` finds. The lint compares the documents with each other, not with the code: the recount is yours.
 - Run the docs lint (`npm run docs:lint` or equivalent). **Blocking:** do not proceed with a red lint.
 
 ## 4. Isolation (mandatory even after `/update-context`)

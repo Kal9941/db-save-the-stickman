@@ -28,6 +28,9 @@
  *    the newest LOGS.md entry; a session row (ROADMAP.md §4) has nothing left to commit (not checked on CI); the hot part
  *    of ROADMAP.md waits for a request that is already closed or archived; an anchor the skills depend on is missing;
  *    the repository has GitHub workflows and none runs this lint;
+ *  - test count (`[R-COUNT]`): the PROJECT_CONTEXT.md §1 table has no anchored Total row or does not add up to it; ROADMAP.md §1
+ *    or the README does not state it with its `<!-- R-COUNT -->` anchor, or repeats it without one; an anchored line of any
+ *    markdown file (history excluded) says another number, or its `<!-- R-COUNT: <type> -->` is not a row of the table;
  *  - AGENTS.md has no `**Merge policy:**` line (§6.3), which `init-project-context` asks the operator for.
  *
  * Legacy (pt-BR) names are accepted: `<!-- fim-quente -->`, `[QUENTE]` and "## Mapa de leitura".
@@ -40,7 +43,7 @@ const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
 
-const ACF_VERSION = '2.9.0'; // template version this file belongs to; the AGENTS.md header must say the same
+const ACF_VERSION = '2.10.0'; // template version this file belongs to; the AGENTS.md header must say the same
 
 const args = process.argv.slice(2);
 const TEMPLATE_MODE = args.includes('--template');
@@ -109,6 +112,10 @@ const RE_WAITS = /\b(?:waits? for|waiting for|aguarda(?:ndo)?|espera(?:ndo)?)\s+
 const REQUIRED_ANCHORS = ['R-DOC', 'R-SYNC', 'R-DIAG', 'R-ONLY', 'R-COUNT', 'R-SKILL']; // cited by the session skills
 const RE_MERGE_POLICY = /^\s*(?:[-*]\s+)?\*\*(?:Merge policy|Política de merge):\*\*[ \t]*\S/;
 const HEADER_LINES = 10;
+const RE_COUNT_ANCHOR = /<!--\s*R-COUNT\b(.*?)-->/g; // `<!-- R-COUNT -->` = the total, `<!-- R-COUNT: unit -->` = a type
+const RE_COUNT_HISTORY = /(^|\/)((LOGS|CHANGELOG)\.md$|docs\/superpowers\/|node_modules\/)/i; // keeps the numbers of its day
+const RE_TEST_WORD = /^[\s*`_@]*(tests?|testes?|test cases?|scenarios?|cen[áa]rios?|casos de teste|blocos de teste)(?!\p{L})/iu;
+const MIN_UNANCHORED = 10; // a smaller total repeats by chance (`5 tests` of one file)
 
 /** LOGS.md §1/§2: dated entries, newest first; §2 entries of at most 3 lines. */
 function checkLogs(f, lines) {
@@ -149,13 +156,19 @@ function checkLogs(f, lines) {
 }
 /** The lines with headings and markers inside code fences indented by one space, so that no check takes them for real ones. */
 function maskFences(lines) {
+  const fenced = fencedLines(lines);
+  return lines.map((l, i) => (fenced[i] && /^(#|<!--)/.test(l) ? ` ${l}` : l));
+}
+
+/** For each line, whether it is text inside a code fence. */
+function fencedLines(lines) {
   let fence = null;
   return lines.map((l) => {
     const m = l.match(/^\s*(`{3,}(?!.*`)|~{3,})\s*(.*)$/);
     if (!fence && m) fence = m[1];
     else if (fence && m && !m[2] && m[1].startsWith(fence)) fence = null;
-    else if (fence && /^(#|<!--)/.test(l)) return ` ${l}`;
-    return l;
+    else return fence !== null;
+    return false;
   });
 }
 
@@ -437,6 +450,135 @@ function checkCi() {
   if (!flows.some((f) => /docs:lint|lint-agents/.test(fs.readFileSync(path.join(dir, f), 'utf8')))) errors.push('.github/workflows — no workflow runs the docs lint; add a step with this script (it needs only Node)');
 }
 
+/** Number written in a table cell and nothing else (`**1,190**` → 1190), or null. */
+function cellNumber(cell) {
+  const t = cell.replace(/<!--.*?-->/g, '').replace(/[*`\s]/g, '');
+  return /^(\d+|\d{1,3}([.,]\d{3})+)$/.test(t) ? Number(t.replace(/[.,]/g, '')) : null;
+}
+const tableCells = (l) => l.trim().replace(/^\||\|$/g, '').split(/(?<!\\)\|/).map((c) => c.trim());
+const cellLabel = (cells) => (cells.find((c) => c.replace(/<!--.*?-->/g, '').trim()) || '').replace(/<!--.*?-->|[*`]/g, '').trim();
+
+/** Count anchors of a line: null = the total, a string = a type. Quoted ones (inline code) are text. */
+function countAnchors(line) {
+  return [...line.replace(/(`+).*?\1/g, '').matchAll(RE_COUNT_ANCHOR)].map((m) => (m[1].trim() ? m[1].trim() : null));
+}
+
+/** Integers of a line with the text after each one; `%20` of a badge URL is a space. */
+function numbersIn(line) {
+  const text = line.replace(/<!--.*?-->/g, '').replace(/%20/g, ' ');
+  return [...text.matchAll(/(?<![\w.,])(\d{1,3}(?:[.,]\d{3})+|\d+)(?!\w|[.,]\d)/g)].map((m) => ({
+    value: Number(m[1].replace(/[.,]/g, '')),
+    after: text.slice(m.index + m[1].length),
+  }));
+}
+
+/** Does the line state `value`? In a table row, a cell that is only a number decides. */
+function states(line, value) {
+  const cells = line.trim().startsWith('|') ? tableCells(line).map(cellNumber).filter((n) => n !== null) : [];
+  return cells.length ? cells.includes(value) : numbersIn(line).some((n) => n.value === value);
+}
+
+/** Markdown files that may repeat the count: the repository's (git, ignored ones out) or, without git, the four and the README. */
+function countFiles() {
+  const found = new Map(['README.md', ...CORE_FILES].map((f) => [f === 'README.md' ? path.join(ROOT, f) : path.join(DIR, f), f]));
+  const git = spawnSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard', '--', '*.md'], { cwd: ROOT, encoding: 'utf8' });
+  for (const rel of git.status === 0 ? git.stdout.split('\0').filter(Boolean) : []) {
+    const abs = path.join(ROOT, rel);
+    if (!found.has(abs)) found.set(abs, rel);
+  }
+  return [...found].filter(([abs, name]) => !RE_COUNT_HISTORY.test(name) && fs.existsSync(abs)).map(([abs, name]) => {
+    const lines = fs.readFileSync(abs, 'utf8').replace(/\r\n/g, '\n').split('\n');
+    const fenced = fencedLines(lines);
+    return { name, lines: lines.map((l, i) => (fenced[i] ? '' : l)) };
+  });
+}
+
+/** [start, end) of the `## 1.` section. */
+function firstSection(lines) {
+  const start = lines.findIndex((l) => /^## 1\.\s/.test(l));
+  if (start < 0) return [0, 0];
+  const end = lines.findIndex((l, i) => i > start && /^##?\s/.test(l));
+  return [start, end < 0 ? lines.length : end];
+}
+
+/**
+ * `[R-COUNT]`: the anchored Total row of the PROJECT_CONTEXT.md §1 table is the source; its rows add up to it, ROADMAP.md §1
+ * and the README state it, and every anchored line of the repository says the same number. The code is not counted here.
+ */
+function checkCounts() {
+  const all = countFiles();
+  const context = all.find((f) => f.name === 'PROJECT_CONTEXT.md');
+  if (!context) return; // already reported
+  const [from, to] = firstSection(context.lines);
+  const isRow = (i) => i >= from && i < to && context.lines[i].trim().startsWith('|');
+  const totals = [];
+  for (let i = from; i < to; i++) if (isRow(i) && countAnchors(context.lines[i]).includes(null)) totals.push(i);
+  if (totals.length !== 1) {
+    errors.push(totals.length
+      ? `PROJECT_CONTEXT.md — §1 has ${totals.length} rows with the \`<!-- R-COUNT -->\` anchor (lines ${totals.map((i) => i + 1).join(', ')}); only the Total row has it ([R-COUNT])`
+      : 'PROJECT_CONTEXT.md — §1 has no `Total` row with the `<!-- R-COUNT -->` anchor; it is the source of the test count ([R-COUNT])');
+    return;
+  }
+  const at = totals[0];
+  const totalCells = tableCells(context.lines[at]);
+  const col = totalCells.findIndex((c) => cellNumber(c) !== null);
+  if (col < 0) {
+    errors.push(`PROJECT_CONTEXT.md:${at + 1} — the anchored total row has no number in a cell of its own`);
+    return;
+  }
+  const total = cellNumber(totalCells[col]);
+
+  let first = at;
+  while (isRow(first - 1)) first--;
+  const types = new Map(); // label of a row or subtotal, lower case → number
+  const sums = { rows: null, subtotals: null };
+  for (let i = first; isRow(i); i++) {
+    if (i === at) continue;
+    const cells = tableCells(context.lines[i]);
+    const n = cellNumber(cells[col] || '');
+    if (n === null) continue;
+    const label = cellLabel(cells).toLowerCase();
+    if (/^total\b/.test(label)) continue;
+    const sub = label.match(/^subtotal\b[\s:·—-]*(.*)$/);
+    types.set(sub ? sub[1] : label, n);
+    const kind = sub ? 'subtotals' : 'rows';
+    sums[kind] = (sums[kind] || 0) + n;
+  }
+  for (const [kind, sum] of Object.entries(sums)) {
+    if (sum !== null && sum !== total) errors.push(`PROJECT_CONTEXT.md:${at + 1} — the ${kind} add up to ${sum}, but the total says ${total}; recount (what is not a test stays out of this table)`);
+  }
+
+  for (const { name, lines } of all) {
+    const own = name === 'ROADMAP.md' || name === 'PROJECT_CONTEXT.md';
+    const [start, end] = own ? firstSection(lines) : [0, lines.length];
+    let stated = false;
+    lines.forEach((l, i) => {
+      const anchors = countAnchors(l);
+      const inside = i >= start && i < end;
+      for (const key of anchors) {
+        if (key === null) {
+          if (inside) stated = true;
+          if (!states(l, total)) errors.push(`${name}:${i + 1} — the count is ${total} (PROJECT_CONTEXT.md §1), but this anchored line does not say it; update the line`);
+          continue;
+        }
+        const type = key.startsWith(':') ? key.slice(1).trim() : null;
+        const n = type === null ? undefined : types.get(type.toLowerCase());
+        if (n === undefined) errors.push(`${name}:${i + 1} — anchor \`R-COUNT${type === null ? ' ' : ''}${key}\` matches no row of the PROJECT_CONTEXT.md §1 table; use \`<!-- R-COUNT: <row label> -->\``);
+        else if (!states(l, n)) errors.push(`${name}:${i + 1} — the count of \`${type}\` is ${n} (PROJECT_CONTEXT.md §1), but this anchored line does not say it; update the line`);
+      }
+      if (anchors.length || !inside || total < MIN_UNANCHORED || !(own || name === 'README.md')) return;
+      const cells = l.trim().startsWith('|') ? tableCells(l) : [];
+      const totalRow = /^total\b/i.test(cellLabel(cells)) && cells.some((c) => cellNumber(c) === total);
+      if (totalRow || numbersIn(l).some((n) => n.value === total && RE_TEST_WORD.test(n.after))) {
+        errors.push(`${name}:${i + 1} — repeats the test count without an anchor; add \`<!-- R-COUNT -->\` at the end of the line ([R-COUNT])`);
+      }
+    });
+    if (!stated && total > 0 && (name === 'ROADMAP.md' || name === 'README.md')) {
+      errors.push(`${name} — ${own ? '§1 ' : ''}does not state the test count with its \`<!-- R-COUNT -->\` anchor (${total} in PROJECT_CONTEXT.md §1)`);
+    }
+  }
+}
+
 for (const f of CORE_FILES) if (!files.includes(f)) errors.push(`${f} — file missing; copy it from the ACF templates`);
 
 for (const f of files) {
@@ -503,6 +645,7 @@ checkQueues();
 checkFreshness();
 if (!TEMPLATE_MODE) {
   checkPaths();
+  checkCounts();
   checkSessionRows();
   checkCi();
 }

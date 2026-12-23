@@ -24,7 +24,7 @@ Remove what does not belong in the repository: loose dumps/snapshots (`last-fail
 | Technical lesson (mock, selector, timing, app behavior, diagnostic technique) | **cold section** of the topic in `AGENTS.md` — find it through the Reading map | 1 line: symptom → cause → rule, date `YYYY-MM-DD`, issue/PR. Topic without a section → create the cold section **and** its Map row |
 | New discipline rule, requested by the operator, valid for every turn | **hot part** of `AGENTS.md` (§0 checklist or governance table) | 1 line. The only thing that justifies growing the hot part |
 | System fact (route contract, permission, business rule, schema) | matching cold section of `PROJECT_CONTEXT.md` | a row in the section's table; never narrative |
-| Test created/changed/removed | `PROJECT_CONTEXT.md` §1 (count) + §10.x (row with `L:` checked by Grep, `[SKIP]`/`[ONLY]` tags); `ROADMAP.md` §1 (count); README if `[R-SKILL]` says so | same text in both inventories |
+| Test created/changed/removed | `PROJECT_CONTEXT.md` §1 (count) + §10.x (row with `L:` checked by Grep, `[SKIP]`/`[ONLY]` tags); every other line with the count: `Grep 'R-COUNT'` in the repository's `.md` files (`ROADMAP.md` §1, README, `docs/`) | same text in both inventories |
 | New backlog item | `ROADMAP.md` §2 (table) **+** §5 (body) | table: `\| <PRIO>-NN \| title \| 1-line summary \| §5 <ID> \|`; body: `#### <ID> · title` + the detail. ID = next one for that priority |
 | Backlog item that changed | `ROADMAP.md` §5 (body) | table only if the title/summary changed |
 | Item delivered / validated | leaves §2 and §5 → `LOGS.md` §2 | ≤ 3 lines: date, issue/PR, result, tests |
