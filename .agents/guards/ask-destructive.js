@@ -40,7 +40,12 @@ const PATTERNS = [
   [/\bsupabase\s+db\s+reset\b.*\s--(?:linked|db-url)\b|\bprisma\s+migrate\s+reset\b|\bdropdb\b/, 'this recreates or deletes the database'],
   [/\b(?:terraform|tofu|pulumi)\s+destroy\b|\bkubectl\s+delete\b/, 'this destroys infrastructure'],
   [/\bdocker(?:\s+|-)compose\b.*\sdown\b.*\s(?:-v|--volumes)(?=\s|$)|\bdocker\s+volume\s+(?:rm|prune)\b/, 'this deletes volumes'],
-  [/\bgh\s+(?:repo|release)\s+delete\b/, 'this deletes it on GitHub'],
+  [/\bgh\s+(?:repo|release)\s+delete\b|\bgh\s+api\b.*\s(?:-X\s*|--method[\s=]+)DELETE\b/i, 'this deletes it on GitHub'],
+  [git('(?:update-ref\\b.*\\s-d\\b|reflog\\s+(?:expire|delete)\\b)'), 'commits may become unreachable'],
+  [/\bdocker\s+system\s+prune\b.*\s--volumes\b/, 'this deletes volumes'],
+  [/\bsupabase\s+projects\s+delete\b/, 'this deletes the project'],
+  [/\brobocopy\b.*\s\/(?:mir|purge)\b/i, 'files missing in the source are deleted from the target'],
+  [/\brsync\b(?!.*\s(?:-\w*n\w*|--dry-run)(?=\s|$)).*\s--delete/, 'files missing in the source are deleted from the target'],
 ];
 
 const SQL_PATTERNS = [ // tested on each statement, which may span lines
@@ -140,13 +145,14 @@ function assign(segment, base, vars) {
 function recursiveDelete(segment, base, vars, powershell) {
   const find = segment.match(/(?:^|[\s("'`{/])find\s+(.*\s-delete\b.*)$/);
   const cmdlet = segment.match(/\bRemove-Item\b(.*)$/i) || (powershell && segment.match(/(?:^|[\s("'{])(?:ri|rd|rmdir|del|erase)\s+(.*)$/i));
-  const m = segment.match(/(?:^|[\s("'`{/])rm\s+(.*)$/) || cmdlet || find;
+  const rimraf = segment.match(/(?:^[\s({]*|\bnpx\s+(?:-\S+\s+)*|\/)rimraf\s+(.*)$/); // always recursive
+  const m = segment.match(/(?:^|[\s("'`{/])rm\s+(.*)$/) || cmdlet || find || rimraf;
   if (m && m === find && /\s-(?:empty|i?(?:name|path|regex|wholename))\b/.test(m[1])) return false; // only the files that match a filter
   if (!m || /\bgit\b[^"']*\srm\s/.test(segment)) return false; // git rm: see PATTERNS
   const words = m[1].replace(/\s-(?:ErrorAction|ea)\s+\S+/gi, '').replace(/(?:\d|&)?>>?\s*(?:&\d|\S+)|<\s*\S+/g, '')
     .match(/(?:"[^"]*"|'[^']*'|[^\s"'])+|["']/g) || [];
   const flag = powershell || m === cmdlet ? /^-(?:r|rf|fr|re\w*)(?::.*)?$/i : /^-(?:\w*r|-recursive$)/i; // PowerShell: not -Force or -Confirm
-  if (m !== find && !words.some((w) => flag.test(w))) return false;
+  if (m !== find && m !== rimraf && !words.some((w) => flag.test(w))) return false;
   const paths = m === find ? words.slice(0, words.findIndex((w) => w.startsWith('-'))) : words;
   const targets = paths.map((w) => (/[({]/.test(w) ? w : w.replace(/[)}]+$/, ''))).filter((w) => w.replace(/["']/g, '') && !w.startsWith('-'));
   return !targets.length || targets.some((w) => {
@@ -154,6 +160,18 @@ function recursiveDelete(segment, base, vars, powershell) {
     if (!raw.includes('..') && REGENERABLE.test(raw)) return false;
     const p = resolve(w, base, vars);
     return !p || !TMP_ROOTS.some((r) => p.startsWith(`${r}/`) && !/^[^/]*[*?[]/.test(p.slice(r.length + 1)));
+  });
+}
+
+/** `git checkout <file>` without `--`: a word that exists on disk is a file, and its uncommitted changes are lost. */
+function checkoutOfFile(segment, base, vars) {
+  const m = segment.match(new RegExp(`${GIT}checkout\\s+(.*)$`));
+  if (!m) return false;
+  const words = m[1].match(new RegExp(WORD, 'g')) || [];
+  if (words.some((w) => /^(?:-[bBtd]|--(?:orphan|track|detach|ours|theirs))$/.test(w))) return false;
+  return words.some((w) => {
+    const p = !w.startsWith('-') && base && resolve(w, base, vars);
+    return p && fs.existsSync(p);
   });
 }
 
@@ -170,6 +188,7 @@ function reason(command, cwd, powershell) {
     const segment = parts[i];
     if (moved && parts[i - 1] !== '&&') base = null; // the `cd` may have failed
     if (recursiveDelete(segment, base, vars, powershell)) return 'recursive delete';
+    if (checkoutOfFile(segment, base, vars)) return 'git checkout of files discards uncommitted work';
     const hit = PATTERNS.find(([re]) => re.test(segment));
     if (hit) return hit[1];
     assign(segment, base, vars);

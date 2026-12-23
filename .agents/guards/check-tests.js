@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * `[R-TESTGUARD]`: lists the existing tests a change touched: file deleted, existing lines changed or removed, skip mark
- * added. New tests and pure renames are not listed. It cannot tell a legitimate change from a loosened test: it shows
+ * `[R-TESTGUARD]`: lists the existing tests a change touched: file deleted, existing lines changed or removed, skip or
+ * isolation mark or bare `return` added. New tests, comments and pure renames are not listed. It cannot tell a legitimate change from a loosened test: it shows
  * the reviewer where to look, so it exits 0 unless `--strict` is given.
  *
  * Usage: `node .agents/guards/check-tests.js [base] [--strict]`. Compares the working tree with the merge base of
@@ -11,8 +11,12 @@
  */
 const { spawnSync } = require('node:child_process');
 
-const TEST_FILE = /(?:^|\/)(?:tests?|__tests__|specs?|e2e|features|androidTest)\/(?!.*\.(?:md|txt)$)|\.(?:test|spec|cy)\.\w+$|\.feature$|(?:Test|Tests|IT)\.(?:kt|java|cs)$|(?:^|\/)test_[^/]+\.py$|_test\.\w+$/;
+const TEST_FILE = /(?:^|\/)(?:tests?|__tests__|specs?|e2e|features|\w+Test)\/(?!.*\.(?:md|txt)$)|\.(?:test|spec|cy)\.\w+$|\.feature$|(?:Test|Tests|IT)\.(?:kt|java|cs)$|(?:^|\/)test_[^/]+\.py$|_test\.\w+$/;
 const SKIP_MARK = /\.(?:skip|fixme)\b|\bx(?:it|describe|test)\(|@(?:skip|wip|ignore|disabled)\b|\bpytest\.mark\.(?:skip|skipif|xfail)\b|\bunittest\.skip|\bt\.Skip/i;
+
+const ONLY_MARK = /\.only\b|\bf(?:it|describe)\(|@only\b/;
+const BARE_RETURN = /^.\s*return\s*;?\s*$/; // what comes after it in the test no longer runs
+const COMMENT = /^.\s*(?:\/\/|\/\*|\*|#|--|<!--)/;
 
 const args = process.argv.slice(2);
 const strict = args.includes('--strict');
@@ -47,11 +51,13 @@ for (let i = 0; i < fields.length - 1;) {
   const diff = (git('diff', '-M', '-U0', '--no-color', '--no-ext-diff', from, '--', old, file) ?? stop('git diff failed')).split('\n');
   const start = diff.findIndex((l) => l.startsWith('@@'));
   const body = start < 0 ? [] : diff.slice(start);
-  const count = (sign, re) => body.filter((l) => l[0] === sign && l.slice(1).trim() && (!re || re.test(l))).length;
+  const count = (sign, re) => body.filter((l) => l[0] === sign && l.slice(1).trim() && !COMMENT.test(l) && (!re || re.test(l))).length;
   const removed = count('-');
-  const skips = count('+', SKIP_MARK) - count('-', SKIP_MARK);
+  const added = (re) => count('+', re) - count('-', re);
   if (removed) findings.push({ file, text: `${removed} existing line(s) changed or removed` });
-  if (skips > 0) findings.push({ file, text: `${skips} skip mark(s) added` });
+  for (const [re, what] of [[SKIP_MARK, 'skip mark'], [ONLY_MARK, 'isolation mark'], [BARE_RETURN, 'bare return']]) {
+    if (status !== 'A' && added(re) > 0) findings.push({ file, text: `${added(re)} ${what}(s) added` });
+  }
 }
 
 if (!findings.length) console.log('✅ check-tests — no existing test changed');

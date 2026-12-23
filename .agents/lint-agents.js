@@ -31,7 +31,10 @@
  *  - test count (`[R-COUNT]`): the PROJECT_CONTEXT.md §1 table has no anchored Total row or does not add up to it; ROADMAP.md §1
  *    or the README does not state it with its `<!-- R-COUNT -->` anchor, or repeats it without one; an anchored line of any
  *    markdown file (history excluded) says another number, or its `<!-- R-COUNT: <type> -->` is not a row of the table;
+ *  - a date in a header or at the start of a LOGS.md entry is impossible or in the future; a Reading map row has no "Read when";
  *  - AGENTS.md has no `**Merge policy:**` line (§6.3), which `init-project-context` asks the operator for.
+ *
+ * Warns (exit 0) when an installed guard is not called by a workflow or hook, or a common rule is not in the AGENTS.md hot part.
  *
  * Legacy (pt-BR) names are accepted: `<!-- fim-quente -->`, `[QUENTE]` and "## Mapa de leitura".
  *
@@ -43,7 +46,7 @@ const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
 
-const ACF_VERSION = '2.10.0'; // template version this file belongs to; the AGENTS.md header must say the same
+const ACF_VERSION = '2.11.0'; // template version this file belongs to; the AGENTS.md header must say the same
 
 const args = process.argv.slice(2);
 const TEMPLATE_MODE = args.includes('--template');
@@ -80,6 +83,7 @@ if (!fs.existsSync(DIR)) {
 }
 
 const errors = [];
+const warnings = [];
 const delivered = []; // { id, line } from LOGS.md §2
 const backlogRows = new Set(); // IDs in the ROADMAP.md backlog table (hot part)
 const docs = {}; // file → { lines, marker } (marker = index of the end-hot line, -1 when absent)
@@ -112,10 +116,19 @@ const RE_WAITS = /\b(?:waits? for|waiting for|aguarda(?:ndo)?|espera(?:ndo)?)\s+
 const REQUIRED_ANCHORS = ['R-DOC', 'R-SYNC', 'R-DIAG', 'R-ONLY', 'R-COUNT', 'R-SKILL']; // cited by the session skills
 const RE_MERGE_POLICY = /^\s*(?:[-*]\s+)?\*\*(?:Merge policy|Política de merge):\*\*[ \t]*\S/;
 const HEADER_LINES = 10;
+const COMMON_RULES = ['R-ONLY', 'R-COUNT', 'R-RESULT', 'R-TESTGUARD', 'R-DESTRUCT', 'R-REUSE', 'R-DEPS', 'R-DIAG', 'R-FRESH', 'R-SYNC', 'R-COMMITOK', 'R-PRIVATE']; // §0, every project
+const HOOK_GUARDS = ['ask-destructive.js', 'warn-context.js']; // the others run on CI
 const RE_COUNT_ANCHOR = /<!--\s*R-COUNT\b(.*?)-->/g; // `<!-- R-COUNT -->` = the total, `<!-- R-COUNT: unit -->` = a type
 const RE_COUNT_HISTORY = /(^|\/)((LOGS|CHANGELOG)\.md$|docs\/superpowers\/|node_modules\/)/i; // keeps the numbers of its day
 const RE_TEST_WORD = /^[\s*`_@]*(tests?|testes?|test cases?|scenarios?|cen[áa]rios?|casos de teste|blocos de teste)(?!\p{L})/iu;
 const MIN_UNANCHORED = 10; // a smaller total repeats by chance (`5 tests` of one file)
+
+/** A `YYYY-MM-DD` that exists and is not in the future (one day of slack for time zones). */
+function checkDate(where, date) {
+  const d = new Date(`${date}T00:00:00Z`);
+  if (Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== date) errors.push(`${where} — ${date} is not a date`);
+  else if (d.getTime() > Date.now() + 864e5) errors.push(`${where} — ${date} is in the future`);
+}
 
 /** LOGS.md §1/§2: dated entries, newest first; §2 entries of at most 3 lines. */
 function checkLogs(f, lines) {
@@ -142,6 +155,7 @@ function checkLogs(f, lines) {
         errors.push(`${f}:${i + 1} — entry in §${section} does not start with a date (\`- YYYY-MM-DD\`); undated history goes to §3`);
         return;
       }
+      checkDate(`${f}:${i + 1}`, d[1]);
       if (prev && d[1] > prev) errors.push(`${f}:${i + 1} — §${section} entry dated ${d[1]} below an older one (${prev}); newest first`);
       prev = d[1];
       if (section === '2') {
@@ -205,8 +219,12 @@ function checkReadingMap(f, lines, marker) {
   const start = lines.findIndex((l) => RE_MAP.test(l));
   if (start < 0 || start > marker) return; // already reported
   const refs = []; // { line, from, to, open, any }
+  let when = -1; // column of the "Read when"
   for (let i = start + 1; i < marker && !/^(#{1,2}\s|---\s*$)/.test(lines[i]); i++) {
-    const cell = lines[i].startsWith('|') ? lines[i].split('|')[1] : '';
+    const cells = lines[i].startsWith('|') ? lines[i].split(/(?<!\\)\|/).map((c) => c.trim()) : [];
+    const cell = cells[1] || '';
+    if (when < 0) when = cells.findIndex((c) => /^(read when|quando ler|ler quando|abrir quando|quando abrir)/i.test(c));
+    else if (cell.includes('§') && /^[-—–]?$/.test(cells[when] || '')) errors.push(`${f}:${i + 1} — the Reading map row of ${cell.match(/§[\d.x+]+/)?.[0] || cell} has no "Read when"; without the trigger no session opens it`);
     if (/\.md\b/.test(cell)) continue; // a section of another file
     for (const [, from, mark, to] of cell.matchAll(RE_MAP_REF)) refs.push({ line: i + 1, from, to, open: mark === '+', any: mark === '.x' });
   }
@@ -441,13 +459,52 @@ function checkSessionRows() {
   }
 }
 
+/** Text of the GitHub workflows without comments, or null when there is none. */
+function workflows() {
+  const dir = path.join(ROOT, '.github', 'workflows');
+  const flows = fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => /\.ya?ml$/.test(f)) : [];
+  return flows.length ? flows.map((f) => fs.readFileSync(path.join(dir, f), 'utf8').replace(/(^|\s)#.*$/gm, '$1')).join('\n') : null;
+}
+
+/** An installed guard that nothing calls protects nothing. */
+function checkGuards() {
+  const dir = path.join(DIR, 'guards');
+  if (!fs.existsSync(dir)) return;
+  const readIf = (...p) => (fs.existsSync(path.join(ROOT, ...p)) ? fs.readFileSync(path.join(ROOT, ...p), 'utf8') : '');
+  const settings = readIf('.claude', 'settings.json') + readIf('.claude', 'settings.local.json');
+  const ci = workflows();
+  let scripts = {};
+  try {
+    scripts = JSON.parse(readIf('package.json') || '{}').scripts || {};
+  } catch {
+    // not this lint's business
+  }
+  for (const g of fs.readdirSync(dir).filter((f) => f.endsWith('.js'))) {
+    if (HOOK_GUARDS.includes(g)) {
+      if (fs.existsSync(path.join(ROOT, '.claude')) && !settings.includes(g)) warnings.push(`.agents/guards/${g} is installed but .claude/settings.json does not call it; add the hook in its header, or delete the file`);
+    } else if (ci !== null && !ci.includes(g) && !Object.entries(scripts).some(([name, cmd]) => String(cmd).includes(g) && ci.includes(name))) {
+      warnings.push(`.agents/guards/${g} is installed but no workflow calls it; add the step, or delete the file`);
+    }
+  }
+}
+
+/** The rules of every turn are read at startup only from the hot part. */
+function checkCommonRules() {
+  const agents = docs['AGENTS.md'];
+  if (!agents || agents.marker < 0) return;
+  const hot = agents.lines.slice(0, agents.marker).join('\n');
+  for (const a of COMMON_RULES) {
+    // Defined: `[R-X]`: …, in the "When" cell, in a heading, or next to the project's own name (`[R-Y]` (`[R-X]`)). A citation is not enough.
+    const defined = new RegExp(`\\b${a}\\]?[\`*]*(?:\\s*\\([^)\\n]*\\))?[*\`]*\\s*:|^\\|\\s*\`?\\[?${a}\\]?\`?\\s*\\||^#+ .*\\[${a}\\]|^\\|[^|\\n]*\\b${a}\\b|\\]\` \\(\`\\[${a}\\]`, 'm');
+    const renamed = new RegExp(`^\\|.*\\|\\s*\`?\\[?${a}\\]?\`?\\s*\\|`, 'm'); // table of equivalent names, anywhere
+    if (!defined.test(hot) && !renamed.test(agents.lines.join('\n'))) warnings.push(`AGENTS.md — rule \`[${a}]\` is not in the hot part; copy it from the template, or name it next to the project's own rule`);
+  }
+}
+
 /** A repository with GitHub workflows runs this lint in one of them, so a skipped local run does not hide the drift. */
 function checkCi() {
-  const dir = path.join(ROOT, '.github', 'workflows');
-  if (!fs.existsSync(dir)) return;
-  const flows = fs.readdirSync(dir).filter((f) => /\.ya?ml$/.test(f));
-  if (!flows.length) return;
-  if (!flows.some((f) => /docs:lint|lint-agents/.test(fs.readFileSync(path.join(dir, f), 'utf8')))) errors.push('.github/workflows — no workflow runs the docs lint; add a step with this script (it needs only Node)');
+  const ci = workflows();
+  if (ci !== null && !/docs:lint|lint-agents/.test(ci)) errors.push('.github/workflows — no workflow runs the docs lint; add a step with this script (it needs only Node)');
 }
 
 /** Number written in a table cell and nothing else (`**1,190**` → 1190), or null. */
@@ -629,6 +686,8 @@ for (const f of files) {
     }
   }
   if (f === 'LOGS.md') checkLogs(f, lines);
+  const header = lines.slice(0, HEADER_LINES).findIndex((l) => RE_UPDATED.test(l));
+  if (header >= 0) checkDate(`${f}:${header + 1}`, lines[header].match(RE_UPDATED)[1]);
   docs[f] = { lines, marker: lines.findIndex((l) => MARKERS.includes(l)) };
 
   console.log(
@@ -648,6 +707,13 @@ if (!TEMPLATE_MODE) {
   checkCounts();
   checkSessionRows();
   checkCi();
+  checkGuards();
+  checkCommonRules();
+}
+
+if (warnings.length) {
+  console.log(`\n⚠️ docs:lint — ${warnings.length} warning(s):`);
+  for (const w of warnings) console.log(' - ' + w);
 }
 
 if (errors.length) {

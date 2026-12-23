@@ -7,6 +7,13 @@
           { "type": "command", "command": "node", "args": ["${CLAUDE_PROJECT_DIR}/.agents/guards/ask-destructive.js"] }
         ]
       }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          { "type": "command", "command": "node", "args": ["${CLAUDE_PROJECT_DIR}/.agents/guards/warn-context.js"] }
+        ]
+      }
     ]
   }
 }
