@@ -83,7 +83,7 @@ select is(pg_temp.nicks(public.get_ranking('daily')), array['caio', 'ana', 'bia'
 select is(array(select (r ->> 'position')::int from jsonb_array_elements(public.get_ranking('daily') -> 'rows') r),
           array[1, 2, 3, 4, 5], 'rank_no_nick: positions stay contiguous without the unnamed player');
 select is(array(select k from jsonb_object_keys(public.get_ranking('daily') #> '{rows,0}') k order by k collate "C"),
-          array['nickname', 'position', 'totalPoints'], 'daily row has exactly the contract keys');
+          array['nickname', 'position', 'ref', 'status', 'totalPoints'], 'daily row has exactly the contract keys');
 select is((select array[r ->> 'position', r ->> 'nickname', r ->> 'totalPoints'] from (select public.get_ranking('daily') -> 'me' as r) x),
           array['2', 'ana', '20'], 'me carries the caller''s daily row');
 select pg_temp.as_user(3);
@@ -98,14 +98,14 @@ select is(public.get_ranking('daily') #>> '{me,totalPoints}', '0', 'rank_zero: a
 select pg_temp.as_user(9);
 select is((public.get_ranking('monthly') #>> '{me,totalPoints}')::int, 7, 'rank_month_boundary: day 1 00:00 counts, 23:59 before does not');
 select is(array(select k from jsonb_object_keys(public.get_ranking('monthly') #> '{rows,0}') k order by k collate "C"),
-          array['nickname', 'position', 'totalPoints'], 'monthly row has exactly the contract keys');
+          array['nickname', 'position', 'ref', 'status', 'totalPoints'], 'monthly row has exactly the contract keys');
 
 -- Overall: points desc, more words solved, earlier account
 select pg_temp.as_user(3);
 select is(pg_temp.nicks(public.get_ranking('overall')), array['bia', 'ana', 'davi', 'caio', 'eva', 'gil', 'fabio'],
           'rank_overall_order: points, then words solved, then earlier account; nickname only');
 select is(array(select k from jsonb_object_keys(public.get_ranking('overall') #> '{rows,0}') k order by k collate "C"),
-          array['nickname', 'position', 'totalPoints'], 'overall row has exactly the contract keys');
+          array['nickname', 'position', 'ref', 'status', 'totalPoints'], 'overall row has exactly the contract keys');
 select is(jsonb_array_length(public.get_ranking('overall', 2) -> 'rows'), 2, 'rank_limit: p_limit caps the rows');
 select is((public.get_ranking('overall', 2) #>> '{me,position}')::int, 4, 'rank_limit: me keeps its true position outside the limit');
 select is((public.get_ranking('overall', 2) #>> '{me,totalPoints}')::int, 50, 'me carries the caller''s total points');
