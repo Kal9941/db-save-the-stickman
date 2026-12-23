@@ -5,6 +5,9 @@
 
 ## 1. Validations and increments
 > One line per event, most recent first: `- <YYYY-MM-DD> (<session>) · <file/identifiers> · request · result`.
+- 2026-12-23 (session) · request archived · S-009 (suite, app `T-039`) · done: report target, review and refused nickname on demand, `qa_seed_reports()` on `dev`; the suite called the three states through the API with the QA account (6.10–6.15 green) and acknowledged it 2026-12-23.
+- 2026-12-23 (session) · `20261223221102_s009_qa_nickname_reports.sql`, `tests/qa_reports.test.sql` · `S-009` (suite, app `T-039`) · done: `qa_seed_reports()` on `dev`, not `prod`; 512/512 locally and on `dev`; not called through the API with the real QA account.
+- 2026-12-23 (session) · `B-015` (to the app, `F-017` contract) · done: app 0.10.0.1 (`0c9eb61`), report, hide, show and offline checked on the phone against `dev`; acknowledged. Not validated live: review state, refused nickname, `JF024` (suite `T-039`).
 - 2026-12-23 (session) · request archived · F-017 (app R6-08) · done: report and hide nicknames on `dev` and `prod`; acknowledged by the app 2026-12-23.
 - 2026-12-23 (session) · `20261223212349_f017_nickname_reports.sql`, `tests/nickname_reports.test.sql` · `F-017` (app R6-08, D-60) · report/hide/show RPCs, review after 3 reporters, operator approve/refuse; 481/481 locally and on `dev`; `B-015` opened to the app.
 - 2026-12-23 (session) · `prod` · operator request · S-007, S-008 and F-017 migrations applied; read-only check: 26/26 in sync, QA allow-lists empty, 15 profiles with distinct `ref`, RLS and grants right; no pgTAP on `prod`.

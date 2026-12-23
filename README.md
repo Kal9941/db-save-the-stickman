@@ -2,13 +2,13 @@
 
 ![Supabase CLI](https://img.shields.io/badge/Supabase%20CLI-3.6.0-3FCF8E?style=for-the-badge&logo=supabase&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)
-![pgTAP](https://img.shields.io/badge/pgTAP-481%20assertions-2E7D32?style=for-the-badge) <!-- R-COUNT: pgTAP -->
+![pgTAP](https://img.shields.io/badge/pgTAP-512%20assertions-2E7D32?style=for-the-badge) <!-- R-COUNT: pgTAP -->
 ![RLS](https://img.shields.io/badge/RLS-default%20deny-B71C1C?style=for-the-badge)
 [![AI Governance](https://img.shields.io/badge/AI%20Governance-ACF-1B2A4A?style=for-the-badge)](#-ai-agent-governance-agents)
 [![CI](https://img.shields.io/github/actions/workflow/status/Kal9941/db-save-the-stickman/ci.yml?branch=main&style=for-the-badge&label=CI)](https://github.com/Kal9941/db-save-the-stickman/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow?style=for-the-badge)](LICENSE)
 
-> **508 tests** (481 pgTAP + 27 `node:test`) · Supabase (Postgres 17, RLS, `security definer` RPCs) · the database behind "Salve o Boneco": the hidden word, the score and the levels live here, never on the device. <!-- R-COUNT --> <!-- R-COUNT: pgTAP --> <!-- R-COUNT: node:test -->
+> **539 tests** (512 pgTAP + 27 `node:test`) · Supabase (Postgres 17, RLS, `security definer` RPCs) · the database behind "Salve o Boneco": the hidden word, the score and the levels live here, never on the device. <!-- R-COUNT --> <!-- R-COUNT: pgTAP --> <!-- R-COUNT: node:test -->
 
 > **Language Note:** code, docs and commits are in English; seed words and hints are pt-BR.
 
@@ -30,7 +30,7 @@
 ## 🔍 Code Tour
 | Path | What it holds |
 |---|---|
-| `supabase/migrations/` | schema + RLS, game RPCs, rankings, streak, QA helpers, account deletion (26 migrations, 2 of them private; never edited once applied) |
+| `supabase/migrations/` | schema + RLS, game RPCs, rankings, streak, QA helpers, account deletion (27 migrations, 2 of them private; never edited once applied) |
 | `supabase/tests/` | pgTAP suites, one file per area |
 | `supabase/words/` | word pool tooling: validator, blind hint evaluator, migration generator, the pool and its evaluation records |
 | `docs/superpowers/` | design specs and implementation plans |
@@ -63,10 +63,11 @@ The Android app ([`app-save-the-stickman`](https://github.com/Kal9941/app-save-t
 | `qa_disposable.test.sql` | 24 | QA helper: only the listed QA account recreates its one disposable `example.com` account; nobody else touched |
 | `qa_turns.test.sql` | 16 | QA helper: unseen closed ranking periods on demand for the listed QA account; no other snapshot changed |
 | `nickname_reports.test.sql` | 60 | report and hide nicknames: guests refused, one report per player, review after 3 reporters, operator approve/refuse, daily limit |
+| `qa_reports.test.sql` | 31 | QA helper: a target player to report, under review or beside an own refused nickname; nobody else touched |
 | `account_deletion.test.sql` | 17 | account deletion: guest and linked, every own row gone (auth user, identity, profile, games, ranking history), nothing of others touched |
 | `app_version.test.sql` | 8 | minimum app version: readable by anon and signed-in clients, never writable by them |
 | `supabase/words/lib.test.js` | 27 | pool validation, evaluator scoring, SQL generation <!-- R-COUNT: node:test --> |
-| **Total** | **508** | 481 pgTAP + 27 `node:test` <!-- R-COUNT --> |
+| **Total** | **539** | 512 pgTAP + 27 `node:test` <!-- R-COUNT --> |
 
 ## ⚙️ Getting Started
 Requires Docker and Node.
