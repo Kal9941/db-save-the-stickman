@@ -7,7 +7,7 @@ create extension if not exists pgtap with schema extensions;
 -- run as postgres with extensions in search_path, as on the local stack.
 set local search_path = public, extensions;
 
-select plan(16);
+select plan(17);
 
 select has_function('public', 'delete_my_account', array[]::text[], 'delete_my_account() exists');
 select is_definer('public', 'delete_my_account', array[]::text[], 'delete_my_account() is security definer');
@@ -36,6 +36,16 @@ insert into private.ranking_snapshots (period, period_start, user_id, position, 
   ('daily', date '2026-12-01', 'e1500000-0000-0000-0000-00000000000b', 2, 40);
 insert into private.test_players (user_id, words) values
   ('e1500000-0000-0000-0000-00000000000a', array['QA']), ('e1500000-0000-0000-0000-00000000000b', array['QA']);
+-- F-017: each one hid and reported the other (3 rows per player: hide sent, report sent, name reported)
+insert into private.hidden_players (user_id, hidden_user_id) values
+  ('e1500000-0000-0000-0000-00000000000a', 'e1500000-0000-0000-0000-00000000000b'),
+  ('e1500000-0000-0000-0000-00000000000b', 'e1500000-0000-0000-0000-00000000000a');
+insert into private.reported_nicknames (user_id, nickname, shown_as) values
+  ('e1500000-0000-0000-0000-00000000000a', 'nick_a', 'nick_a'),
+  ('e1500000-0000-0000-0000-00000000000b', 'nick_b', 'nick_b');
+insert into private.nickname_reports (user_id, nickname, reporter_id) values
+  ('e1500000-0000-0000-0000-00000000000a', 'nick_a', 'e1500000-0000-0000-0000-00000000000b'),
+  ('e1500000-0000-0000-0000-00000000000b', 'nick_b', 'e1500000-0000-0000-0000-00000000000a');
 create function pg_temp.as_user(p_uid text) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', p_uid, 'role', 'authenticated')::text, true)
 $$;
@@ -45,7 +55,10 @@ create function pg_temp.rows_of(p_uid uuid) returns integer language sql as $$
         + (select count(*) from public.profiles where user_id = p_uid)
         + (select count(*) from public.games where user_id = p_uid)
         + (select count(*) from private.ranking_snapshots where user_id = p_uid)
-        + (select count(*) from private.test_players where user_id = p_uid))::integer
+        + (select count(*) from private.test_players where user_id = p_uid)
+        + (select count(*) from private.hidden_players where p_uid in (user_id, hidden_user_id))
+        + (select count(*) from private.reported_nicknames where user_id = p_uid)
+        + (select count(*) from private.nickname_reports where p_uid in (user_id, reporter_id)))::integer
 $$;
 
 -- A signed-in role without a user id is refused
@@ -69,7 +82,9 @@ select is((select count(*)::integer from private.ranking_snapshots
            where user_id = 'e1500000-0000-0000-0000-00000000000a'), 0, 'A: ranking history deleted');
 select is((select count(*)::integer from private.test_players
            where user_id = 'e1500000-0000-0000-0000-00000000000a'), 0, 'A: QA allow-list row deleted');
-select is(pg_temp.rows_of('e1500000-0000-0000-0000-00000000000b'), 6, 'nothing of B was touched');
+select is(pg_temp.rows_of('e1500000-0000-0000-0000-00000000000a'), 0, 'A: hides and reports, sent and received, deleted');
+select is(pg_temp.rows_of('e1500000-0000-0000-0000-00000000000b'), 7,
+          'nothing else of B was touched (its reported name stays, only the rows shared with A are gone)');
 
 -- A stale session of the deleted account: nothing left to delete
 select pg_temp.as_user('e1500000-0000-0000-0000-00000000000a');
@@ -83,7 +98,7 @@ set local role authenticated;
 select is(public.delete_my_account(), true, 'linked B deletes its account: true');
 set local role postgres;
 select is(pg_temp.rows_of('e1500000-0000-0000-0000-00000000000b'), 0,
-          'B: auth user, identity, profile, game, snapshot and QA row deleted');
+          'B: auth user, identity, profile, game, snapshot, QA row and reported name deleted');
 select is((select count(*)::integer from private.ranking_periods where period_start = date '2026-12-01'), 1,
           'the closed period itself stays');
 
