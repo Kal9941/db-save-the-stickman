@@ -103,7 +103,7 @@ Skills: `init-project-context`, `update-context`, `pre-commit`, `request-monitor
 * [x] **R4 — Engagement:** daily streak with milestone bonus, weekly ranking (db side); since then daily/monthly rankings with turns and history, and a level that restarts every month (from 2027-01).
 
 ### ✅ Implemented
-R1-01 project setup · R1-02 core schema + RLS · R1-04 game RPCs · F-002 solved-words count · R1-03 word seed · R2-02 nickname · R2-03 word of the day · R2-04 rankings · R2-01 Google login (db side) · F-008 offline practice pack · R4-01 streak + weekly ranking · F-010 nickname filter · F-011 nickname change limit · F-012 daily/monthly rankings and turns · F-013 monthly level · email QA helpers (removed 2026-12-20) · public hardening (anti-farm, private word pool) · R2-05 / F-015 account deletion · F-014 minimum app version. · F-017 report and hide nicknames
+R1-01 project setup · R1-02 core schema + RLS · R1-04 game RPCs · F-002 solved-words count · R1-03 word seed · R2-02 nickname · R2-03 word of the day · R2-04 rankings · R2-01 Google login (db side) · F-008 offline practice pack · R4-01 streak + weekly ranking · F-010 nickname filter · F-011 nickname change limit · F-012 daily/monthly rankings and turns · F-013 monthly level · email QA helpers (removed 2026-12-20) · public hardening (anti-farm, private word pool) · R2-05 / F-015 account deletion · F-014 minimum app version · F-017 report and hide nicknames.
 
 ### ⬜ Pending
 Nothing on the db side; next items come from the app's requests.
