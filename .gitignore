@@ -46,6 +46,9 @@ docs/words/
 # Logs
 *.log
 
+# Test reports (published by CI)
+/reports/
+
 # Agent session artifacts
 .claude/settings.local.json
 

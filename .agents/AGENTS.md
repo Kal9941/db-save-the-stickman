@@ -224,6 +224,7 @@ Operational discipline checklist, valid for **every** turn, whatever was asked.
 - (no heuristics recorded yet)
 
 ## 5. Reports and diagnostics `[R-ERR]`
+- CI: `supabase test db --debug` prints every assertion (`pg_prove --verbose`); `scripts/junit.js` turns it into JUnit (artifact `junit`, 90 days) and into the Allure report on GitHub Pages (branch `gh-pages`, never delete it: it holds the trend). The report is **public** and has no `words.test.sql`.
 - pgTAP output from `supabase test db`; Supabase logs (Postgres, Auth) on the dev project.
 
 ---
