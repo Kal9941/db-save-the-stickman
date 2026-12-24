@@ -49,7 +49,7 @@ select is(
 select is(
   (select array(select k2 from jsonb_object_keys(v) as k2 order by k2 collate "C") from st where k = 'first'),
   array['category', 'difficulty', 'errorsLeft', 'gameId', 'guessedLetters', 'hintCost', 'hintsAvailable',
-        'hintsShown', 'kind', 'masked', 'maxErrors', 'resumed', 'status'],
+        'hintsShown', 'kind', 'language', 'masked', 'maxErrors', 'resumed', 'status'],
   'in-progress state has exactly the contract keys'
 );
 select is(

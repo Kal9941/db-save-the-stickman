@@ -30,6 +30,7 @@ supabase/dev/*.local.sql
 # solve games from the repository. Kept locally and applied to dev/prod like any migration; see README "Word pool".
 supabase/migrations/20261212101922_r1_words.sql
 supabase/migrations/20261218123320_words_batch2.sql
+supabase/migrations/*_f018_words_*.sql
 supabase/tests/words.test.sql
 supabase/words/*.json
 docs/words/

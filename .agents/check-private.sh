@@ -13,6 +13,7 @@ for p in .env .env.local supabase/.env supabase/.temp/project-ref supabase/.bran
          secrets.properties env.local.json service-account.json credentials.json key.pem release.keystore \
          supabase/dev/qa.local.sql db.dump .claude/settings.local.json x.local.sql users.csv .pgpass \
          supabase/migrations/20261212101922_r1_words.sql supabase/migrations/20261218123320_words_batch2.sql \
+         supabase/migrations/20261224000000_f018_words_en_es.sql \
          supabase/tests/words.test.sql supabase/words/r1-words.json docs/words/x.md; do
   git check-ignore -q --no-index "$p" || { echo "FAIL not ignored: $p"; fail=1; }
 done

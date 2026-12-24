@@ -1,15 +1,17 @@
 # ROADMAP.md — Status, Release Plan, Backlog and Queues · db-save-the-stickman
 
-> **Updated:** 2026-12-23 · **How to read:** hot up to `<!-- end-hot -->` — §1 status, §3 backlog table, §4 open decisions. Cold: §2 release plan, §5 `F-NNN` queue (from the app), §6 `S-NNN` queue (from the Appium suite), §8 item bodies. History: `LOGS.md`.
+> **Updated:** 2026-12-24 · **How to read:** hot up to `<!-- end-hot -->` — §1 status, §3 backlog table, §4 open decisions. Cold: §2 release plan, §5 `F-NNN` queue (from the app), §6 `S-NNN` queue (from the Appium suite), §8 item bodies. History: `LOGS.md`.
 
 ## 1. Status
 - **Current release:** R1 and the R2 db side are done on `dev` (R1 2026-12-11/12; R2 nickname, word of the day, rankings and Google linking 2026-12-13; history in `LOGS.md` §2). R4 db side (streak, milestone bonus, weekly ranking) on `dev` 2026-12-14 (`F-009`). R6 db side 2026-12-20: `F-014` minimum app version, `F-015`/`R2-05` account deletion on `dev`; 2026-12-23: `F-017` report and hide nicknames on `dev` and `prod`. Decisions D-13…D-19 are settled; the app mockups (`P0-02`) do not change tables.
-- **27 migrations (2 private) · 539 tests**: 512 pgTAP assertions (512/512 green locally and on `dev`, 2026-12-23) + 27 `node:test` <!-- R-COUNT --> <!-- R-COUNT: pgTAP --> <!-- R-COUNT: node:test -->
+- **31 migrations (3 private) · 615 tests**: 583 pgTAP assertions (583/583 green locally and on `dev`, 2026-12-24) + 32 `node:test` <!-- R-COUNT --> <!-- R-COUNT: pgTAP --> <!-- R-COUNT: node:test -->
 - Public hardening (operator 2026-12-18, before the repo goes public): red-team review (mine + an independent subagent) → anti-farm migration `20261218193000_sec_public_hardening.sql` on `dev` and `prod`, QA email helpers for signed-in QA accounts only, word pool private (git-ignored: 2 migrations, `words.test.sql`, `supabase/words/*.json`, `docs/words/`), history rewritten without it, commits re-authored to the GitHub noreply address, published as the new public repo `Kal9941/db-save-the-stickman`; `B-013` done by the app (0.7.6.1), acknowledged.
   - Not done (low): `guess_letter`/`use_hint` lock the row by id before checking the owner; daily-word sharing between two accounts is inherent. — same source as `PROJECT_CONTEXT.md` §1.
-- **Queues:** `F-NNN` (§5): none open · `S-NNN` (§6): none open (F-009…F-013, S-003…S-006 archived 2026-12-18; F-014…F-016 archived 2026-12-20; F-017 archived 2026-12-23; S-007, S-008 archived 2026-12-21; S-009 archived 2026-12-23) · `B-NNN` opened by me (app §6): none open, `B-015` done and acknowledged 2026-12-23 (Google sign-in on `prod` still open in the app's `R6-01`). Closed requests: `LOGS.md` §1.
+- **Queues:** `F-NNN` (§5): `F-018` in progress 2026-12-24 (three languages); `F-019` archived 2026-12-24
+  - `S-NNN` (§6): none open (F-009…F-013, S-003…S-006 archived 2026-12-18; F-014…F-016 archived 2026-12-20; F-017 archived 2026-12-23; S-007, S-008 archived 2026-12-21; S-009 archived 2026-12-23; S-010, S-011 archived 2026-12-24)
+  - `B-NNN` opened by me (app §6): `B-016` (language in the contract, `F-018`) in triage, `B-017` (weekly report limit, `JF027`) done and acknowledged 2026-12-24, not validated live (Google sign-in on `prod` still open in the app's `R6-01`). Closed requests: `LOGS.md` §1.
 - **Repository:** branch `main`, remote `origin` = public GitHub repo `Kal9941/db-save-the-stickman` (history rewritten 2026-12-18 without the private word pool; the old private repo was deleted).
-  - **Environment:** Supabase CLI via `npx supabase` (3.8.0); Docker 29.10.1 (Docker Desktop must be running before `supabase test db`); linked to `jogo-forca-dev` (sa-east-1); local and `dev` migrations in sync (27, 2026-12-23), `prod` has the first 26 (all but S-009). `prod` (`jogo-forca-prod`) created 2026-12-17: first 26 migrations applied (S-007/S-008/F-017 on 2026-12-23, operator request; next ones only when the operator asks) (read-only check: 900 words, empty QA allow-lists, ranking baseline only at that check; the app's `prod` smoke ran on 2026-12-21, `B-009`).
+  - **Environment:** Supabase CLI via `npx supabase` (3.8.0); Docker 29.10.1 (Docker Desktop must be running before `supabase test db`); linked to `jogo-forca-dev` (sa-east-1); local and `dev` migrations in sync (31, 2026-12-24), `prod` has 30 (all but the F-018 words). `prod` (`jogo-forca-prod`) created 2026-12-17: 30 migrations applied (the last 4 on 2026-12-24, `F-019`; next ones only when the operator asks) (read-only check: 900 words, empty QA allow-lists, ranking baseline only at that check; the app's `prod` smoke ran on 2026-12-21, `B-009`).
 
 ---
 
@@ -53,7 +55,21 @@
 > Open entry for the app's session. Format in `AGENTS.md` §10. The app opens items `open`; this session triages and closes them; a closed item leaves after the app's `Ack` (`AGENTS.md` `[R-QUEUE]`).
 
 ### Requests
-- (none open; closed and acknowledged requests are in `LOGS.md` §1)
+- **ID:** `F-018`
+- **Date / origin:** 2026-12-24 · app `R6-09`, D-61..D-66; design approved by the operator: `app-save-the-stickman/docs/superpowers/specs/2026-12-24-r6-languages-design.md`
+- **Type:** contract · new content (words)
+- **Request:** play in Portuguese, English and Spanish. Two deliveries; the first unblocks the app.
+  - **1. Language in the contract:** `language` (`pt` / `en` / `es`, default `pt`) on categories, words and word of the day; category name and word unique per language; one word of the day per language and day. Optional `p_language` (default `pt`) on `start_or_resume_game`, `start_daily`, `daily_status`, one function each (no overload): installed versions send nothing and must keep playing in Portuguese (D-38). The game state returns `language`. An unknown language gets its own error code.
+  - **Rules:** an open game is returned in the language it started in, whatever is asked. One daily attempt per player and day in total, never one per language. No repeated word until that language's pool ends (D-17). Points, level, streak and rankings stay single and worldwide. `N` reveals `Ñ` (as `normalized` does today). QA players' words are looked up by language too.
+  - **2. Words:** 900 online (10 categories × 3 difficulties × 30, in 3 batches of 300) + 150 for the offline practice pack (separate from the online ones, same file format as `F-008`), in English and in Spanish. Written natively, never translated from the Portuguese list; US English and neutral Latin American Spanish ("tú"); same blind evaluation; online words stay out of public git.
+  - **No regional terms (operator, acceptance criterion): same rule as the Portuguese words.** Word, hints and category must be understood in every country of that language; the blind evaluation rejects what fails. Out, for example: PALTA / AGUACATE, AUTOBÚS / CAMIÓN / GUAGUA; SOCCER / FOOTBALL, COLOR / COLOUR. Hints do not depend on one country's culture. Also out: brands, offensive or ambiguous words, and Spanish words whose meaning changes with N instead of `Ñ` (AÑO / ANO).
+  - **Nickname filter:** Spanish terms and more English ones (D-40).
+  - **Environment:** `dev` first; `prod` only when the operator asks.
+- **Status:** in progress (2026-12-24)
+  - Delivery 1 done: `20261224182724_f018_languages.sql` on `dev` and `prod`; pgTAP 564/564 locally and on `dev`; contract in `PROJECT_CONTEXT.md` §8, adopted through `B-016`. On `prod`, English and Spanish answer `JF008` / `unavailable` until their words arrive.
+  - Delivery 2, first batch done on `dev`, not on `prod` (operator, 2026-12-24): `20261224191646_f018_words_en_es.sql` (private), 300 words in English and 300 in Spanish, 10 per category and difficulty, all passed the blind evaluation, 18 of 18 regional controls refused; pgTAP 583/583 locally and on `dev`. Not validated: no native reader yet (needed before `prod`, reader still to be chosen by the operator).
+  - Left: 2 more batches of 300 per language, the 150-word practice pack per language. The QA account has only Portuguese words, so it answers `JF008` in the other two.
+  - 100 medium words per language = 100 days of word of the day.
 
 ## 6. Queue of requests from the Appium suite (`appium-save-the-stickman`) — prefix `S-NNN`
 > Open entry for the suite's session: test data, fixed words, test accounts, dev-only seeds. Bugs seen by the suite go to the app (`Q-NNN`), not here.

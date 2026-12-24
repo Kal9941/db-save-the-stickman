@@ -91,7 +91,7 @@ update public.game_rules set min_scored_game_ms = 3000;
 
 -- daily game: too_fast scores 0 and drops the streak bonus, the streak day still counts
 insert into public.daily_words (day, word_id) values (private.brt_today(), pg_temp.w('PALAVRADOIS'))
-on conflict (day) do update set word_id = excluded.word_id;
+on conflict (day, language) do update set word_id = excluded.word_id;
 insert into public.games (user_id, word_id, kind, daily_date, status, points, finished_at, started_at, streak_days)
 values (pg_temp.u(4), pg_temp.w('PALAVRATRES'), 'daily', private.brt_today() - 1, 'won', 40, now() - interval '1 day',
         now() - interval '1 day', 2);
