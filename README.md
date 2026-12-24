@@ -2,13 +2,13 @@
 
 ![Supabase CLI](https://img.shields.io/badge/Supabase%20CLI-3.6.0-3FCF8E?style=for-the-badge&logo=supabase&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)
-![pgTAP](https://img.shields.io/badge/pgTAP-512%20assertions-2E7D32?style=for-the-badge) <!-- R-COUNT: pgTAP -->
+![pgTAP](https://img.shields.io/badge/pgTAP-583%20assertions-2E7D32?style=for-the-badge) <!-- R-COUNT: pgTAP -->
 ![RLS](https://img.shields.io/badge/RLS-default%20deny-B71C1C?style=for-the-badge)
 [![AI Governance](https://img.shields.io/badge/AI%20Governance-ACF-1B2A4A?style=for-the-badge)](#-ai-agent-governance-agents)
 [![CI](https://img.shields.io/github/actions/workflow/status/Kal9941/db-save-the-stickman/ci.yml?branch=main&style=for-the-badge&label=CI)](https://github.com/Kal9941/db-save-the-stickman/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow?style=for-the-badge)](LICENSE)
 
-> **539 tests** (512 pgTAP + 27 `node:test`) · Supabase (Postgres 17, RLS, `security definer` RPCs) · the database behind "Salve o Boneco": the hidden word, the score and the levels live here, never on the device. <!-- R-COUNT --> <!-- R-COUNT: pgTAP --> <!-- R-COUNT: node:test -->
+> **615 tests** (583 pgTAP + 32 `node:test`) · Supabase (Postgres 17, RLS, `security definer` RPCs) · the database behind "Salve o Boneco": the hidden word, the score and the levels live here, never on the device. <!-- R-COUNT --> <!-- R-COUNT: pgTAP --> <!-- R-COUNT: node:test -->
 
 > **Language Note:** code, docs and commits are in English; seed words and hints are pt-BR.
 
@@ -21,7 +21,7 @@
 | Score and levels | points by difficulty, hint cost, level mix for word picking, `words_solved` counter | `game_guess`, `game_start` |
 | Rate limit | minimum interval per game (`game_rules.min_action_interval_ms`, 250 ms) → `JF007` | `game_guess` |
 | Streak and weekly ranking | consecutive days with the word of the day won, milestone bonus (3/7/15/30, then every 30 days) stored on each finished game; weekly ranking from Monday 00:00 BRT | `streak.test.sql` (30 assertions) |
-| Word pool | 900 pt-BR words, 10 categories × 30 easy/30 medium/30 hard, each word's hints evaluated blind by an independent AI session. **Private:** the words, hints and their migrations are not in this repository, so it cannot be used to solve games; the tooling in `supabase/words/` is | `words.test.sql` (7 assertions, private) |
+| Word pool | 900 pt-BR words (10 categories × 30 easy/30 medium/30 hard) + 300 English and 300 Spanish (10 per difficulty), each word's hints evaluated blind by an independent AI session. **Private:** the words, hints and their migrations are not in this repository, so it cannot be used to solve games; the tooling in `supabase/words/` is | `words.test.sql` (11 assertions, private) |
 | Anti-farm | a win scores 0 (`breakdown.noScore`) when faster than 3 s, on a word already won with points, or past 50 scored games a day | `anti_farm.test.sql` |
 | Offline practice pack | 150 more words (10 categories × 5/5/5) bundled in the app, never sharing a word with the online pool; hints evaluated blind in batches | `supabase/words/practice-words.json`, `validate.js --exclude` |
 | Account deletion | `delete_my_account()`: a signed-in player (guest or linked) deletes the account and every row tied to it at once (Play policy) | `account_deletion.test.sql` (16 assertions) |
@@ -30,7 +30,7 @@
 ## 🔍 Code Tour
 | Path | What it holds |
 |---|---|
-| `supabase/migrations/` | schema + RLS, game RPCs, rankings, streak, QA helpers, account deletion (27 migrations, 2 of them private; never edited once applied) |
+| `supabase/migrations/` | schema + RLS, game RPCs, rankings, streak, QA helpers, account deletion (31 migrations, 3 of them private; never edited once applied) |
 | `supabase/tests/` | pgTAP suites, one file per area |
 | `supabase/words/` | word pool tooling: validator, blind hint evaluator, migration generator, the pool and its evaluation records |
 | `docs/superpowers/` | design specs and implementation plans |
@@ -49,9 +49,9 @@ The Android app ([`app-save-the-stickman`](https://github.com/Kal9941/app-save-t
 | `game_guess.test.sql` | 35 | guesses, win/lose, score, level up, rate limit |
 | `game_hint.test.sql` | 17 | hint cost and order |
 | `game_get.test.sql` | 10 | read-only recovery of a game state |
-| `words.test.sql` | 7 | private (not in this repository): the seeded pool, 900 words, counts, format, hints never contain their word |
+| `words.test.sql` | 11 | private (not in this repository): the seeded pools, 900 Portuguese, 300 English and 300 Spanish words, counts, format, hints never contain their word |
 | `qa_players.test.sql` | 24 | QA allow-list: fixed word order, `qa_reset_player`, `qa_set_nickname_changes`, `qa_clear_nickname`, test-only words never reach normal players |
-| `nickname.test.sql` | 41 | nickname format, uniqueness, profanity filter (leet, repeats, English, whole-nickname terms, false-hit guard), guests refused, change limit and credits |
+| `nickname.test.sql` | 43 | nickname format, uniqueness, profanity filter (leet, repeats, English, whole-nickname terms, false-hit guard), guests refused, change limit and credits |
 | `daily.test.sql` | 29 | word of the day: one per BRT day, parallel to the normal game, ×2, day turn |
 | `ranking.test.sql` | 18 | daily, weekly and monthly rankings by points (reach-first ties), overall for older APKs, nickname-only positions |
 | `monthly_level.test.sql` | 21 | monthly level: month points, level band per month from 2027-01-01, reset at day 1 00:00 BRT, total points lifetime |
@@ -62,12 +62,13 @@ The Android app ([`app-save-the-stickman`](https://github.com/Kal9941/app-save-t
 | `anti_farm.test.sql` | 17 | anti-farm: too fast, repeated word, daily cap, stored reason, daily streak kept without bonus |
 | `qa_disposable.test.sql` | 24 | QA helper: only the listed QA account recreates its one disposable `example.com` account; nobody else touched |
 | `qa_turns.test.sql` | 16 | QA helper: unseen closed ranking periods on demand for the listed QA account; no other snapshot changed |
-| `nickname_reports.test.sql` | 60 | report and hide nicknames: guests refused, one report per player, review after 3 reporters, operator approve/refuse, daily limit |
-| `qa_reports.test.sql` | 31 | QA helper: a target player to report, under review or beside an own refused nickname; nobody else touched |
+| `nickname_reports.test.sql` | 68 | report and hide nicknames: guests refused, one report per player, review after 3 reporters, operator approve/refuse, daily and weekly limits |
+| `qa_reports.test.sql` | 47 | QA helper: a target player to report, under review, beside an own refused nickname or with the daily or weekly report limit used; nobody else touched |
+| `languages.test.sql` | 41 | Portuguese, English and Spanish: words and daily word per language, old calls stay Portuguese, one daily attempt in total |
 | `account_deletion.test.sql` | 17 | account deletion: guest and linked, every own row gone (auth user, identity, profile, games, ranking history), nothing of others touched |
 | `app_version.test.sql` | 8 | minimum app version: readable by anon and signed-in clients, never writable by them |
-| `supabase/words/lib.test.js` | 27 | pool validation, evaluator scoring, SQL generation <!-- R-COUNT: node:test --> |
-| **Total** | **539** | 512 pgTAP + 27 `node:test` <!-- R-COUNT --> |
+| `supabase/words/lib.test.js` | 32 | pool validation, evaluator scoring, SQL generation <!-- R-COUNT: node:test --> |
+| **Total** | **615** | 583 pgTAP + 32 `node:test` <!-- R-COUNT --> |
 
 ## ⚙️ Getting Started
 Requires Docker and Node.
@@ -79,7 +80,7 @@ npx supabase test db
 node --test supabase/words/lib.test.js
 ```
 
-On a public clone the database starts with no playable words (the word pool is private), so `words.test.sql` is absent (413 assertions run, all green) and the game RPCs answer `JF008` (no word available) until you insert words of your own; every other suite builds its own fixture words.
+On a public clone the database starts with no playable words (the word pool is private), so `words.test.sql` is absent (the other 572 assertions run, all green) and the game RPCs answer `JF008` (no word available) until you insert words of your own; every other suite builds its own fixture words.
 
 ## 🔄 CI/CD
 [GitHub Actions](.github/workflows/ci.yml) starts the local stack (database, Auth and REST), applies every migration from scratch and runs the pgTAP suites and the `node:test` tooling tests on every push to `main` and every pull request — the public-clone run described above. Migrations still reach the `dev` project only after a green local run. A second workflow, [keep-alive](.github/workflows/keep-alive.yml), reads one public config row of each hosted project every other day, so the free plan does not pause them.

@@ -7,7 +7,7 @@ create extension if not exists pgtap with schema extensions;
 -- run as postgres with extensions in search_path, as on the local stack.
 set local search_path = public, extensions;
 
-select plan(60);
+select plan(68);
 
 -- Fixtures: p1..p6 are accounts ranked in that order today, p7 is a guest; nobody else has a nickname or a game here
 delete from public.games;
@@ -175,26 +175,66 @@ select pg_temp.as_user(6);
 select is((select r ->> 'status' from jsonb_array_elements(public.get_ranking('daily') -> 'rows') r
            where r ->> 'ref' = pg_temp.ref(5)::text), 'visible', 'approved: 3 new reports open no review');
 
--- Daily limit: 20 new reports per account and BRT day
+-- Limits (S-011): 3 new reports per account and BRT day, 7 per week (Monday 00:00 BRT, as in the weekly ranking).
+-- "Today" is fixed on the Wednesday of last week for this transaction, so the result does not depend on the weekday of
+-- the run (on a Monday the daily limit always comes first). A report made here has created_at = now(): it counts as today.
 set local role postgres;
+create temp table wed as select date_trunc('week', (now() at time zone 'America/Sao_Paulo'))::date - 5 as day;
+grant select on wed to public;
+do $do$ begin
+  execute format('create or replace function private.brt_today() returns date language sql stable set search_path = '''' as $f$ select %L::date $f$',
+                 (select day from wed));
+end $do$;
+select is(extract(isodow from private.brt_today())::int, 3, 'limits: today is a Wednesday in this test');
 insert into auth.users (id, aud, role, email, is_anonymous)
 select ('f1700000-0000-0000-0001-0000000000' || n)::uuid, 'authenticated', 'authenticated', 'lim' || n || '@example.com', false
-from generate_series(10, 29) n;
+from generate_series(10, 16) n;
 insert into private.reported_nicknames (user_id, nickname, shown_as)
-select ('f1700000-0000-0000-0001-0000000000' || n)::uuid, 'lim_' || n, 'lim_' || n from generate_series(10, 29) n;
-insert into private.nickname_reports (user_id, nickname, reporter_id)
-select ('f1700000-0000-0000-0001-0000000000' || n)::uuid, 'lim_' || n, pg_temp.u(6) from generate_series(10, 28) n;
+select ('f1700000-0000-0000-0001-0000000000' || n)::uuid, 'lim_' || n, 'lim_' || n from generate_series(10, 16) n;
+-- replaces every report of p6: p_today reports today, p_week earlier this week (from Monday 00:00), p_old last week
+create function pg_temp.used(p_today int, p_week int, p_old int) returns void language sql as $$
+  delete from private.nickname_reports where reporter_id = pg_temp.u(6);
+  delete from private.hidden_players where user_id = pg_temp.u(6);
+  insert into private.nickname_reports (user_id, nickname, reporter_id, created_at)
+  select ('f1700000-0000-0000-0001-0000000000' || (9 + n))::uuid, 'lim_' || (9 + n), pg_temp.u(6),
+         case when n <= p_today then private.brt_midnight(wed.day)
+              when n = p_today + 1 and p_week > 0 then private.brt_midnight(wed.day - 2)
+              when n <= p_today + p_week then private.brt_midnight(wed.day) - interval '1 second'
+              else private.brt_midnight(wed.day - 2) - interval '1 second' end
+  from generate_series(1, p_today + p_week + p_old) n, wed;
+$$;
+create function pg_temp.status_of(p_n int) returns text language sql as $$
+  select r ->> 'status' from jsonb_array_elements(public.get_ranking('daily') -> 'rows') r
+  where r ->> 'ref' = pg_temp.ref(p_n)::text
+$$;
+
+select pg_temp.used(2, 0, 0);
 set local role authenticated;
-select lives_ok($$ select public.report_nickname(pg_temp.ref(5), 'Zrep_5') $$, 'limit: the 20th report of the day');
-select throws_ok($$ select public.report_nickname(pg_temp.ref(3), 'Zrep_3') $$, 'JF024', null, 'limit: the 21st is refused');
-select is((select r ->> 'status' from jsonb_array_elements(public.get_ranking('daily') -> 'rows') r
-           where r ->> 'ref' = pg_temp.ref(3)::text), 'visible', 'limit: a refused report hides nothing');
-select lives_ok($$ select public.report_nickname(pg_temp.ref(5), 'Zrep_5') $$, 'limit: a repeat still succeeds');
+select lives_ok($$ select public.report_nickname(pg_temp.ref(5), 'Zrep_5') $$, 'day: the 3rd report is accepted');
+select throws_ok($$ select public.report_nickname(pg_temp.ref(3), 'Zrep_3') $$, 'JF024', null, 'day: the 4th is refused');
+select is(pg_temp.status_of(3), 'visible', 'day: a refused report hides nothing');
+select lives_ok($$ select public.report_nickname(pg_temp.ref(5), 'Zrep_5') $$, 'day: a repeat still succeeds');
+select lives_ok($$ select public.hide_player(pg_temp.ref(3)) $$, 'day: hiding without reporting has no limit');
 set local role postgres;
-update private.nickname_reports set created_at = private.brt_midnight(private.brt_today()) - interval '1 second'
-where reporter_id = pg_temp.u(6);
+select pg_temp.used(0, 3, 0);
 set local role authenticated;
-select lives_ok($$ select public.report_nickname(pg_temp.ref(3), 'Zrep_3') $$, 'limit: starts over at 00:00 BRT');
+select lives_ok($$ select public.report_nickname(pg_temp.ref(3), 'Zrep_3') $$, 'day: starts over at 00:00 BRT');
+
+set local role postgres;
+select pg_temp.used(0, 6, 0);
+set local role authenticated;
+select lives_ok($$ select public.report_nickname(pg_temp.ref(5), 'Zrep_5') $$, 'week: the 7th report is accepted');
+select throws_ok($$ select public.report_nickname(pg_temp.ref(3), 'Zrep_3') $$, 'JF027', null, 'week: the 8th is refused');
+select is(pg_temp.status_of(3), 'visible', 'week: a refused report hides nothing');
+select lives_ok($$ select public.report_nickname(pg_temp.ref(5), 'Zrep_5') $$, 'week: a repeat still succeeds');
+set local role postgres;
+select pg_temp.used(3, 4, 0);
+set local role authenticated;
+select throws_ok($$ select public.report_nickname(pg_temp.ref(3), 'Zrep_3') $$, 'JF027', null, 'both limits reached: the weekly one answers');
+set local role postgres;
+select pg_temp.used(0, 0, 7);
+set local role authenticated;
+select lives_ok($$ select public.report_nickname(pg_temp.ref(3), 'Zrep_3') $$, 'week: starts over on Monday 00:00 BRT');
 
 select * from finish();
 rollback;

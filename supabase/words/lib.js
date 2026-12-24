@@ -4,19 +4,32 @@
 
 const CATEGORIES = ['Animais', 'Frutas', 'Comidas', 'Profissões', 'Objetos da casa', 'Esportes', 'Países',
   'Corpo humano', 'Natureza', 'Instrumentos musicais'];
+// F-018: native lists, one per language.
+const CATEGORIES_BY_LANGUAGE = {
+  pt: CATEGORIES,
+  en: ['Animals', 'Fruits', 'Foods', 'Professions', 'Household objects', 'Sports', 'Countries', 'Human body', 'Nature',
+    'Musical instruments'],
+  es: ['Animales', 'Frutas', 'Comidas', 'Profesiones', 'Objetos de la casa', 'Deportes', 'Países', 'Cuerpo humano',
+    'Naturaleza', 'Instrumentos musicales'],
+};
 const DIFFICULTIES = ['easy', 'medium', 'hard'];
 const DEFAULT_PER_DIFFICULTY = 10;
 const MAX_HINT = 60;
 // Inserted by the pgTAP tests (fixtures); a seeded duplicate would break them.
 const RESERVED = ['AÇAÍ', 'PÉ-DE-MOLEQUE', 'JABUTICABA', 'GUARDA-CHUVA', 'CAMBUCÁ', 'PITOMBA', 'JENIPAPO', 'BACABA',
   'PÃO DE AÇÚCAR', 'PÃO DOCE'];
+const RESERVED_BY_LANGUAGE = { pt: RESERVED, en: ['HOTEL', 'WINDOWSILL', 'QALISTONE'], es: ['HOTEL', 'MAÑANITA', 'CASTILLO'] };
 // test_only words of the dev QA players (S-001, supabase/dev/s001_qa_players.sql): never in a seed or the practice pack.
 const QA_WORDS = ['BALÃO', 'PORTA-RETRATO', 'PÃO DE MEL'];
 // Same character set and map as words_word_format / words.normalized in the R1-02 migration.
 const WORD_FORMAT = /^[A-ZÁÀÂÃÄÉÈÊËÍÌÎÏÓÒÔÕÖÚÙÛÜÇÑ]+([ -][A-ZÁÀÂÃÄÉÈÊËÍÌÎÏÓÒÔÕÖÚÙÛÜÇÑ]+)*$/;
 const FROM = 'ÁÀÂÃÄÉÈÊËÍÌÎÏÓÒÔÕÖÚÙÛÜÇÑ';
 const TO = 'AAAAAEEEEIIIIOOOOOUUUUCN';
-const LETTER_TALK = /(^|[^\p{L}])(letra|letras|sílaba|sílabas|começa com|termina com)([^\p{L}]|$)/iu;
+const LETTER_TALK = {
+  pt: /(^|[^\p{L}])(letra|letras|sílaba|sílabas|começa com|termina com)([^\p{L}]|$)/iu,
+  en: /(^|[^\p{L}])(letter|letters|syllable|syllables|starts with|begins with|ends with)([^\p{L}]|$)/iu,
+  es: /(^|[^\p{L}])(letra|letras|sílaba|sílabas|empieza con|comienza con|termina con|termina en)([^\p{L}]|$)/iu,
+};
 
 function normalize(word) {
   return [...String(word).toUpperCase()].map((ch) => {
@@ -41,13 +54,16 @@ function rootsOf(word) {
 
 // opts.perDifficulty: words per category and difficulty (10 online pool, 5 practice pack, F-008).
 // opts.exclude: words of another pool this one must not share (accents ignored), e.g. online x practice pack (D-24).
+// opts.language: pt (default), en or es (F-018). opts.partial: a pilot or draft, the counts per category are not checked.
 function validateWords(list, opts = {}) {
+  const language = opts.language || 'pt';
+  const categories = CATEGORIES_BY_LANGUAGE[language];
   const PER_DIFFICULTY = opts.perDifficulty || DEFAULT_PER_DIFFICULTY;
   const excluded = new Set((opts.exclude || []).map(normalize));
   const errors = [];
   const seen = new Map();
 
-  for (const category of CATEGORIES) {
+  for (const category of opts.partial ? [] : categories) {
     const inCategory = list.filter((e) => e.category === category);
     if (inCategory.length !== DIFFICULTIES.length * PER_DIFFICULTY) {
       errors.push(`category ${category} has ${inCategory.length} words (expected ${DIFFICULTIES.length * PER_DIFFICULTY})`);
@@ -60,15 +76,15 @@ function validateWords(list, opts = {}) {
 
   list.forEach((e, i) => {
     const at = `#${i} ${e.word}`;
-    if (!CATEGORIES.includes(e.category)) errors.push(`${at}: unknown category ${e.category}`);
+    if (!categories.includes(e.category)) errors.push(`${at}: unknown category ${e.category}`);
     if (!DIFFICULTIES.includes(e.difficulty)) errors.push(`${at}: unknown difficulty ${e.difficulty}`);
     if (typeof e.word !== 'string' || !WORD_FORMAT.test(e.word)) {
       errors.push(`${at}: word does not match the schema format`);
       return;
     }
-    if (RESERVED.includes(e.word)) errors.push(`${at}: reserved for the pgTAP fixtures`);
+    if (RESERVED_BY_LANGUAGE[language].includes(e.word)) errors.push(`${at}: reserved for the pgTAP fixtures`);
     const key = normalize(e.word);
-    if (QA_WORDS.some((w) => normalize(w) === key)) errors.push(`${at}: dev QA word (S-001)`);
+    if (language === 'pt' && QA_WORDS.some((w) => normalize(w) === key)) errors.push(`${at}: dev QA word (S-001)`);
     if (excluded.has(key)) errors.push(`${at}: in the excluded pool`);
     if (seen.has(key)) errors.push(`${at}: duplicate of #${seen.get(key)}`);
     else seen.set(key, i);
@@ -82,7 +98,7 @@ function validateWords(list, opts = {}) {
     e.hints.forEach((h, j) => {
       if ([...h].length > MAX_HINT) errors.push(`${at}: hint ${j + 1} is over ${MAX_HINT} characters`);
       if (roots.some((r) => normalize(h).includes(r))) errors.push(`${at}: hint ${j + 1} contains the word or its root`);
-      if (LETTER_TALK.test(h)) errors.push(`${at}: hint ${j + 1} talks about letters or length`);
+      if (LETTER_TALK[language].test(h)) errors.push(`${at}: hint ${j + 1} talks about letters or length`);
     });
   });
   return errors;
@@ -92,8 +108,9 @@ function isGuessList(v) {
   return Array.isArray(v) && v.length >= 1 && v.every((g) => typeof g === 'string');
 }
 
-function scoreVerdict(entry, blind, revealed) {
-  const checks = ['facts', 'spelling', 'order', 'antiGoals', 'category'];
+// universal (F-018, en and es): no regional term in the word, the hints or the category.
+function scoreVerdict(entry, blind, revealed, language = 'pt') {
+  const checks = ['facts', 'spelling', 'order', 'antiGoals', 'category', ...(language === 'pt' ? [] : ['universal'])];
   const blindOk = blind && typeof blind === 'object' && ['after1', 'after2', 'after3'].every((k) => isGuessList(blind[k]));
   const revealedOk = revealed && typeof revealed === 'object' && checks.every((k) => typeof revealed[k] === 'boolean')
     && DIFFICULTIES.includes(revealed.suggestedDifficulty);
@@ -125,8 +142,10 @@ function q(s) {
   return `'${String(s).replace(/'/g, "''")}'`;
 }
 
+// opts.language: pt (default), en or es (F-018).
 // opts.header: comment lines for the top of the file (default: the R1-03 seed header).
 function buildMigrationSql(list, opts = {}) {
+  const language = opts.language || 'pt';
   const header = opts.header || [
     '-- R1-03 word seed: generated by supabase/words/build-migration.js from supabase/words/r1-words.json.',
     '-- Every word was evaluated blind by its own agent (supabase/words/r1-evaluation.json). Do not edit by hand.',
@@ -137,20 +156,20 @@ function buildMigrationSql(list, opts = {}) {
   return [
     ...header,
     '',
-    'insert into public.categories (name) values',
-    categories.map((c) => `  (${q(c)})`).join(',\n'),
-    'on conflict (name) do nothing;',
+    'insert into public.categories (language, name) values',
+    categories.map((c) => `  (${q(language)}, ${q(c)})`).join(',\n'),
+    'on conflict (language, name) do nothing;',
     '',
-    'insert into public.words (word, category_id, difficulty, hints)',
-    'select v.word, c.id, v.difficulty, v.hints',
+    'insert into public.words (language, word, category_id, difficulty, hints)',
+    `select ${q(language)}, v.word, c.id, v.difficulty, v.hints`,
     'from (values',
     rows.join(',\n'),
     ') as v (word, category, difficulty, hints)',
-    'join public.categories c on c.name = v.category',
-    'on conflict (word) do nothing;',
+    `join public.categories c on c.name = v.category and c.language = ${q(language)}`,
+    'on conflict (language, word) do nothing;',
     '',
   ].join('\n');
 }
 
-module.exports = { CATEGORIES, DIFFICULTIES, RESERVED, QA_WORDS, extractJson, normalize, patternOf, sameWord, validateWords, scoreVerdict,
+module.exports = { CATEGORIES, CATEGORIES_BY_LANGUAGE, DIFFICULTIES, RESERVED, QA_WORDS, extractJson, normalize, patternOf, sameWord, validateWords, scoreVerdict,
   buildMigrationSql };

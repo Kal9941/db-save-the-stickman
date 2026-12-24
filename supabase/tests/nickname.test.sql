@@ -6,7 +6,7 @@ create extension if not exists pgtap with schema extensions;
 -- run as postgres with extensions in search_path, as on the local stack.
 set local search_path = public, extensions;
 
-select plan(41);
+select plan(43);
 
 -- Schema
 select has_column('public', 'profiles', 'nickname', 'profiles.nickname exists');
@@ -92,6 +92,13 @@ $$;
 select is(pg_temp.refused(array['Marcos', 'Bruna_22', 'ana.paula', 'Joao_Pedro', 'Temporada', 'Corporal', 'Computador',
                                 'Dickson', 'Hancock', 'Picasso', 'Mateus_10', 'Vitoria', 'Cassio', 'Esporadico']),
           '{}'::text[], 'nick_false_hit: ordinary names and words that contain no whole term are accepted');
+-- F-018 Spanish terms and more English ones
+select is((select count(*)::int from unnest(pg_temp.refused(array['pendejo_1', 'C4bron', 'g1l1pollas', 'maricon', 'hijueputa',
+                                'Verga_9', 'culo', 'puto', 'cocksucker', 'd1ckhead', 'twat', 'rapist', 'blowjob', 'spic_9'])) r
+           where r like '%:JF014'), 14, 'nick_f018: Spanish and English terms are refused by the filter');
+select is(pg_temp.refused(array['Vergara', 'Calculo', 'Ridiculo', 'Computo', 'Pijama', 'Maricarmen', 'Therapist', 'Saltwater',
+                                'Raccoon', 'Spicy', 'Grape', 'Canal', 'OpenIsland', 'Kike', 'kkkkk', 'Concha', 'Zorrilla', 'Prickly']),
+          '{}'::text[], 'nick_f018_false_hit: names and words that only contain a short term are accepted');
 
 set local role postgres;
 select throws_ok($$ insert into private.blocked_terms (term) values ('abc') $$, '23514', null,

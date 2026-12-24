@@ -201,3 +201,42 @@ test('validateWords rejects a dev QA word in any pool', () => {
   list[0] = { ...list[0], word: 'BALÃO', hints: ['Objeto de festa', 'Enche-se de ar', 'Estoura se apertar'] };
   oneError(list, /QA/);
 });
+
+// F-018: English and Spanish pools
+const badger = (o) => ({ word: 'BADGER', category: 'Animals', difficulty: 'easy',
+  hints: ['Lives in the woods', 'Digs large burrows', 'Has a striped face'], ...o });
+
+test('each language has its own 10 categories', () => {
+  for (const l of ['pt', 'en', 'es']) assert.strictEqual(new Set(lib.CATEGORIES_BY_LANGUAGE[l]).size, 10);
+});
+
+test('validateWords checks a partial list in its language', () => {
+  assert.deepStrictEqual(lib.validateWords([badger()], { language: 'en', partial: true }), []);
+  assert.match(lib.validateWords([badger()], { language: 'es', partial: true }).join(), /unknown category Animals/);
+  assert.match(lib.validateWords([badger()], { language: 'en' }).join(), /category Animals has 1 words/);
+});
+
+test('validateWords refuses hints about letters in each language', () => {
+  const en = badger({ hints: ['Starts with B', 'Digs', 'Has a striped face'] });
+  assert.match(lib.validateWords([en], { language: 'en', partial: true }).join(), /talks about letters/);
+  const es = badger({ word: 'TEJÓN', category: 'Animales', hints: ['Empieza con T', 'Cava', 'Cara con rayas'] });
+  assert.match(lib.validateWords([es], { language: 'es', partial: true }).join(), /talks about letters/);
+});
+
+test('scoreVerdict fails a regional term outside Portuguese and needs the verdict', () => {
+  const blind = { after1: ['CAT'], after2: ['BADGER'], after3: ['BADGER'] };
+  const ok = { facts: true, spelling: true, order: true, antiGoals: true, category: true, suggestedDifficulty: 'easy' };
+  assert.strictEqual(lib.scoreVerdict(badger(), blind, { ...ok, universal: true }, 'en').pass, true);
+  assert.deepStrictEqual(lib.scoreVerdict(badger(), blind, { ...ok, universal: false }, 'en').failures, ['rule4:universal']);
+  assert.deepStrictEqual(lib.scoreVerdict(badger(), blind, ok, 'en').failures, ['malformed']);
+  assert.strictEqual(lib.scoreVerdict(badger(), blind, ok).pass, true);
+});
+
+test('buildMigrationSql writes the language of the pool on categories and words', () => {
+  const sql = lib.buildMigrationSql([badger()], { language: 'en' });
+  assert.match(sql, /insert into public\.categories \(language, name\) values\n {2}\('en', 'Animals'\)/);
+  assert.match(sql, /insert into public\.words \(language, word, category_id, difficulty, hints\)\nselect 'en', v\.word/);
+  assert.match(sql, /c\.name = v\.category and c\.language = 'en'/);
+  assert.match(sql, /on conflict \(language, word\) do nothing/);
+  assert.match(lib.buildMigrationSql([badger()]), /\('pt', 'Animals'\)/);
+});

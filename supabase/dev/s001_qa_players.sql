@@ -5,7 +5,7 @@ do $$
 declare
   v_qa_user uuid := '00000000-0000-0000-0000-000000000000';
 begin
-  insert into public.categories (name) values ('Teste QA') on conflict (name) do nothing;
+  insert into public.categories (name) values ('Teste QA') on conflict (language, name) do nothing;
 
   insert into public.words (word, category_id, difficulty, hints, test_only)
   select v.word, c.id, v.difficulty, v.hints, true
@@ -15,8 +15,8 @@ begin
     ('PÃO DE MEL', 'hard', array['Doce de padaria', 'Coberto de chocolate', 'Leva mel e especiarias na massa'])
   ) as v (word, difficulty, hints)
   cross join public.categories c
-  where c.name = 'Teste QA'
-  on conflict (word) do nothing;
+  where c.name = 'Teste QA' and c.language = 'pt'
+  on conflict (language, word) do nothing;
 
   -- No-op until the QA account exists. daily_word (S-003, 2026-12-15): the QA account's fixed daily word.
   insert into private.test_players (user_id, words, daily_word)

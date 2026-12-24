@@ -1,4 +1,4 @@
--- S-009 QA nickname reports (suite, app T-039): QA accounts (private.test_players) seed a target player that can be
+-- S-009 / S-010 / S-011 QA nickname reports (suite, app T-039): QA accounts (private.test_players) seed a target player that can be
 -- reported, put under review or stand beside an own refused nickname, as many times as needed on the same day.
 -- repeatable read: on dev the suite creates guests all the time; the before/after comparison must not see them.
 begin transaction isolation level repeatable read;
@@ -8,7 +8,7 @@ create extension if not exists pgtap with schema extensions;
 -- run as postgres with extensions in search_path, as on the local stack.
 set local search_path = public, extensions;
 
-select plan(31);
+select plan(47);
 
 delete from public.games;
 delete from auth.users where email like 'qa-report-%@example.com';
@@ -113,10 +113,52 @@ select is((select p.total_points from public.profiles p), 70, 'refused: points k
 select is(public.set_nickname('qa_novo_1') ->> 'nicknameChangesLeft', '0', 'refused: the next nickname is free');
 select is(public.get_ranking('daily') #>> '{me,nicknameRemoved}', 'false', 'refused: over after the new nickname');
 
+-- Daily limit already used (S-010)
+insert into st values ('visible', public.qa_seed_reports('visible'));
+select pg_temp.seed('limit');
+select is((select v #- '{target,ref}' from st where k = 'seed'),
+          (select v #- '{target,ref}' || '{"state": "limit"}' from st where k = 'visible'), 'limit: same answer as visible');
+select is(pg_temp.target(), 'visible:qa_alvo_denuncia', 'limit: the target is visible');
+select ok((public.get_ranking('daily') #>> '{me,position}') is not null, 'limit: the own row is ranked');
+select throws_ok($$ select public.report_nickname((select (v #>> '{target,ref}')::uuid from st where k = 'seed'), 'qa_alvo_denuncia') $$,
+                 'JF024', null, 'limit: the next report is refused');
+select is(pg_temp.target(), 'visible:qa_alvo_denuncia', 'limit: the refused report hides nothing');
+set local role postgres;
+select is((select array[count(*), count(*) filter (where u.email = 'qa-report-1@example.com')]::int[]
+           from private.nickname_reports r join auth.users u on u.id = r.user_id
+           where r.reporter_id = 'e9000000-0000-0000-0000-000000000001'), array[3, 3],
+          'limit: 3 reports, all of the filler account');
+select is((select count(*)::int from public.profiles p join auth.users u on u.id = p.user_id
+           where u.email like 'qa-report-%@example.com' and p.nickname is not null), 1, 'limit: the filler is not ranked');
+set local role authenticated;
+select pg_temp.seed('visible');
+select lives_ok($$ select public.report_nickname((select (v #>> '{target,ref}')::uuid from st where k = 'seed'), 'qa_alvo_denuncia') $$,
+                'limit: over after the next seed');
+select is(pg_temp.target(), 'hidden:-', 'limit: reporting works again on the same day');
+
+-- Weekly limit already used (S-011)
+select pg_temp.seed('week_limit');
+select is((select v #- '{target,ref}' from st where k = 'seed'),
+          (select v #- '{target,ref}' || '{"state": "week_limit"}' from st where k = 'visible'), 'week_limit: same answer as visible');
+select throws_ok($$ select public.report_nickname((select (v #>> '{target,ref}')::uuid from st where k = 'seed'), 'qa_alvo_denuncia') $$,
+                 'JF027', null, 'week_limit: the next report gets the weekly error');
+select is(pg_temp.target(), 'visible:qa_alvo_denuncia', 'week_limit: the refused report hides nothing');
+set local role postgres;
+select is((select count(*)::int from private.nickname_reports where reporter_id = 'e9000000-0000-0000-0000-000000000001'), 7,
+          'week_limit: 7 reports');
+set local role authenticated;
+select pg_temp.seed('limit');
+select throws_ok($$ select public.report_nickname((select (v #>> '{target,ref}')::uuid from st where k = 'seed'), 'qa_alvo_denuncia') $$,
+                 'JF024', null, 'limit after week_limit: the daily error again');
+select pg_temp.seed('visible');
+select lives_ok($$ select public.report_nickname((select (v #>> '{target,ref}')::uuid from st where k = 'seed'), 'qa_alvo_denuncia') $$,
+                'week_limit: over after the next seed');
+select is(pg_temp.target(), 'hidden:-', 'week_limit: reporting works again in the same week');
+
 -- Many runs on the same day
 select lives_ok($$ do $x$ begin for i in 1..25 loop
   perform public.report_nickname((public.qa_seed_reports() #>> '{target,ref}')::uuid, 'qa_alvo_denuncia');
-end loop; end $x$ $$, '25 seed + report runs on the same day: no JF024');
+end loop; end $x$ $$, '25 seed + report runs on the same day: no JF024 or JF027');
 
 -- Nobody else is touched
 set local role postgres;

@@ -1,13 +1,14 @@
 // Blind hint evaluation: one independent `claude -p` session per word (Sonnet, no tools, no MCP, no settings),
 // four turns via --resume: hint 1, hint 2, hint 3 (top-3 guesses each), then the word is revealed and judged.
 // Usage: node supabase/words/evaluate.js <words.json> <evaluation.json> --cwd <empty dir> [--concurrency 8] [--only W1,W2]
-//   [--model sonnet|haiku] [--batch N] [--limit N]
+//   [--model sonnet|haiku] [--batch N] [--limit N] [--lang pt|en|es]
 // --batch N (F-008, cost): N numbered words share one session, still four turns, so 4 calls per N words instead of 4N.
 // --limit N: evaluate at most N words of the queue (pilot runs). <words.json> may be a list or a pack { version, words }.
 // Skips words whose latest attempt with the same hints already passed, unless listed in --only.
 'use strict';
 const fs = require('node:fs');
 const { spawn } = require('node:child_process');
+const { PROMPTS } = require('./prompts.js');
 const { patternOf, scoreVerdict, extractJson } = require('./lib.js');
 
 const args = process.argv.slice(2);
@@ -21,8 +22,10 @@ const concurrency = Number(opt('--concurrency', '8'));
 const only = opt('--only') ? opt('--only').split(',') : null;
 const model = opt('--model', 'sonnet');
 const batchSize = Number(opt('--batch', '1'));
+const lang = opt('--lang', 'pt');
+const P = PROMPTS[lang];
 const limit = Number(opt('--limit', '0'));
-if (!wordsPath || !evalPath || !cwd) {
+if (!wordsPath || !evalPath || !cwd || !P) {
   console.error('usage: evaluate.js <words.json> <evaluation.json> --cwd <empty dir> [--concurrency N] [--only W1,W2]');
   process.exit(2);
 }
@@ -32,7 +35,7 @@ const TURN_TIMEOUT_MS = 180000;
 
 function claude(message, session) {
   const argv = ['-p', message, '--model', model, '--output-format', 'json', '--tools', '', '--strict-mcp-config',
-    '--system-prompt', 'Você é um avaliador de dicas de jogo da forca. Responda só com o JSON pedido.',
+    '--system-prompt', P.system,
     '--setting-sources', ''];
   if (session) argv.push('--resume', session);
   return new Promise((resolve) => {
@@ -56,7 +59,7 @@ function claude(message, session) {
 // One turn, retried once when the reply is not the expected JSON.
 async function ask(message, session, valid) {
   for (let i = 0; i < 2; i++) {
-    const r = await claude(i === 0 ? message : `${message}\n\nResponda SOMENTE com o JSON pedido.`, session);
+    const r = await claude(i === 0 ? message : `${message}\n\n${P.onlyJson}`, session);
     session = r.session;
     const json = extractJson(r.text);
     if (json && valid(json)) return { json, session };
@@ -110,35 +113,13 @@ const isGuesses = (g) => Array.isArray(g) && g.length >= 1;
 async function evaluateBatch(list) {
   const n = list.length;
   const keys = list.map((_, i) => `"${i + 1}": ["", "", ""]`).join(', ');
-  const t1 = await ask([
-    'Você é um jogador brasileiro de jogo da forca. Não use ferramentas; responda só com base nas mensagens desta conversa.',
-    `Vamos jogar ${n} palavras ao mesmo tempo, numeradas. Cada palavra é independente das outras.`,
-    'Vou te dar as dicas uma de cada vez. Em cada rodada, dê para cada número seus 3 palpites mais prováveis, do mais ao',
-    `menos provável. Responda só com JSON no formato {${keys}}.`,
-    '',
-    ...list.map((e, i) => `${i + 1}. Categoria: ${e.category} · Dica 1: ${e.hints[0]}`),
+  const t1 = await ask([...P.intro(n, keys), '', ...list.map((e, i) => `${i + 1}. ${P.category}: ${e.category} · ${P.hint} 1: ${e.hints[0]}`),
   ].join('\n'), null, keyed(n, isGuesses));
-  const t2 = await ask([
-    'Agora você também vê o padrão de cada palavra (cada _ é uma letra; espaços e hífens já aparecem).',
-    'De agora em diante, seus palpites devem caber no padrão.',
-    ...list.map((e, i) => `${i + 1}. Padrão: ${patternOf(e.word)} · Dica 2: ${e.hints[1]}`),
+  const t2 = await ask([...P.pattern,
+    ...list.map((e, i) => `${i + 1}. ${P.patternLabel}: ${patternOf(e.word)} · ${P.hint} 2: ${e.hints[1]}`),
   ].join('\n'), t1.session, keyed(n, isGuesses));
-  const t3 = await ask(list.map((e, i) => `${i + 1}. Dica 3: ${e.hints[2]}`).join('\n'), t2.session, keyed(n, isGuesses));
-  const t4 = await ask([
-    'Fim das rodadas. As palavras eram:',
-    ...list.map((e, i) => `${i + 1}. ${e.word} (categoria ${e.category}, dificuldade pretendida: ${DIFF_PT[e.difficulty]}); dicas: ${
-      e.hints.map((h) => `"${h}"`).join(' · ')}`),
-    'Agora, com as palavras reveladas, avalie as três dicas de cada uma e responda só com um JSON com um objeto por número,',
-    'cada um neste formato:',
-    '{"facts": true se todas as dicas são factualmente corretas,',
-    ' "spelling": true se o português e a acentuação das dicas estão corretos,',
-    ' "order": true se vão da mais vaga para a mais clara,',
-    ' "antiGoals": true se NENHUMA dica contém a palavra, sua raiz ou uma tradução, cita letras ou quantas letras a',
-    '   palavra tem (descrever o tamanho da coisa é permitido), ou tem',
-    '   conteúdo ofensivo, sexual, violento, político ou de marca,',
-    ' "category": true se a palavra pertence à categoria,',
-    ' "suggestedDifficulty": "easy", "medium" ou "hard" para um adulto brasileiro,',
-    ' "reasons": "uma frase curta"}',
+  const t3 = await ask(list.map((e, i) => `${i + 1}. ${P.hint} 3: ${e.hints[2]}`).join('\n'), t2.session, keyed(n, isGuesses));
+  const t4 = await ask([P.over, ...list.map((e, i) => `${i + 1}. ${P.revealed(e)}`), ...P.judge,
   ].join('\n'), t3.session, keyed(n, (v) => v && typeof v.facts === 'boolean'));
   return list.map((_, i) => {
     const k = String(i + 1);
@@ -165,7 +146,7 @@ async function main() {
   async function worker() {
     while (queue.length) {
       const list = queue.splice(0, batchSize);
-      const results = batchSize > 1 ? await evaluateBatch(list) : [await evaluate(list[0])];
+      const results = batchSize > 1 || lang !== 'pt' ? await evaluateBatch(list) : [await evaluate(list[0])];
       list.forEach((e, i) => record(e, results[i]));
     }
   }
@@ -176,7 +157,7 @@ async function main() {
       console.log(`ERROR ${e.word} no answer from the evaluator [${done}]`);
       return;
     }
-    const score = scoreVerdict(e, r.blind, r.revealed);
+    const score = scoreVerdict(e, r.blind, r.revealed, lang);
     const attempt = log.filter((l) => l.word === e.word).length + 1;
     log.push({ word: e.word, category: e.category, difficulty: e.difficulty, hints: e.hints, attempt,
       session: r.session, blind: r.blind, revealed: r.revealed, pass: score.pass, failures: score.failures,

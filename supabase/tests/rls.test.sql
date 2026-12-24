@@ -10,8 +10,8 @@ set local search_path = public, extensions;
 select plan(21);
 
 -- R1-04 execute grants: RPCs for authenticated only; private helpers for no client role
-select ok(not has_function_privilege('anon', 'public.start_or_resume_game()', 'execute'), 'anon cannot execute start_or_resume_game');
-select ok(has_function_privilege('authenticated', 'public.start_or_resume_game()', 'execute'), 'authenticated can execute start_or_resume_game');
+select ok(not has_function_privilege('anon', 'public.start_or_resume_game(text)', 'execute'), 'anon cannot execute start_or_resume_game');
+select ok(has_function_privilege('authenticated', 'public.start_or_resume_game(text)', 'execute'), 'authenticated can execute start_or_resume_game');
 select ok(not has_schema_privilege('authenticated', 'private', 'usage'), 'authenticated has no usage on private');
 select ok(not has_function_privilege('authenticated', 'private.game_state(bigint)', 'execute'), 'authenticated cannot execute private.game_state');
 
