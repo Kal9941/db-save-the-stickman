@@ -38,7 +38,22 @@ jobs:
           node-version: 22
 
       - name: Word pool tooling (node:test)
-        run: node --test supabase/words/lib.test.js
+        run: >-
+          node --test
+          --test-reporter=spec --test-reporter-destination=stdout
+          --test-reporter=junit --test-reporter-destination=junit.xml
+          supabase/words/lib.test.js
+
+      # Kept 90 days, in one place: the history of each test (flaky, slow, failing).
+      - name: Upload JUnit results
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: junit
+          path: junit.xml
+          if-no-files-found: ignore
+          retention-days: 90
 
   commits:
     name: Commit messages
