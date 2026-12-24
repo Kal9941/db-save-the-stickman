@@ -5,6 +5,7 @@
 
 ## 1. Validations and increments
 > One line per event, most recent first: `- <YYYY-MM-DD> (<session>) · <file/identifiers> · request · result`.
+- 2026-12-24 (session) · request archived · F-019 (app) · done: `prod` has the same migrations as `dev` except the English and Spanish words; acknowledged by the app 2026-12-24.
 - 2026-12-24 (session) · `prod` (`jogo-forca-prod`) · `F-019` (app, confirmed by the operator) · S-009, S-010, F-018 delivery 1 and S-011 applied with `db push --remote=<ref> --workdir <copy without the words>`; read-only check: 30 migrations, 900 words all `pt`, same profiles and games, QA lists empty; no pgTAP on `prod`.
 - 2026-12-24 (session) · `20261224191646_f018_words_en_es.sql` (private), `supabase/words/lib.js`, `build-migration.js` · `F-018` delivery 2, first batch (operator) · 300 English and 300 Spanish words on `dev`, not `prod`; 286 of the last 379 passed at first with the generic hint 1 (75%), the rest after 1 to 6 rewrites or another word; about 376 haiku calls in all; 583/583 locally and on `dev`; no native reader yet.
 - 2026-12-24 (session) · `supabase/words/` (private, git-ignored) · `F-018` delivery 2, first 100 words per language (operator) · 123 of 200 passed at first, 184 after one rewrite with a generic hint 1; 10 of 10 subtle regional controls refused; about 124 haiku calls; no word in the database yet.

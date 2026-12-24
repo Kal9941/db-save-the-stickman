@@ -7,7 +7,7 @@
 - **31 migrations (3 private) · 615 tests**: 583 pgTAP assertions (583/583 green locally and on `dev`, 2026-12-24) + 32 `node:test` <!-- R-COUNT --> <!-- R-COUNT: pgTAP --> <!-- R-COUNT: node:test -->
 - Public hardening (operator 2026-12-18, before the repo goes public): red-team review (mine + an independent subagent) → anti-farm migration `20261218193000_sec_public_hardening.sql` on `dev` and `prod`, QA email helpers for signed-in QA accounts only, word pool private (git-ignored: 2 migrations, `words.test.sql`, `supabase/words/*.json`, `docs/words/`), history rewritten without it, commits re-authored to the GitHub noreply address, published as the new public repo `Kal9941/db-save-the-stickman`; `B-013` done by the app (0.7.6.1), acknowledged.
   - Not done (low): `guess_letter`/`use_hint` lock the row by id before checking the owner; daily-word sharing between two accounts is inherent. — same source as `PROJECT_CONTEXT.md` §1.
-- **Queues:** `F-NNN` (§5): `F-018` in progress 2026-12-24 (three languages), `F-019` done 2026-12-24, waiting for the app's Ack
+- **Queues:** `F-NNN` (§5): `F-018` in progress 2026-12-24 (three languages); `F-019` archived 2026-12-24
   - `S-NNN` (§6): none open (F-009…F-013, S-003…S-006 archived 2026-12-18; F-014…F-016 archived 2026-12-20; F-017 archived 2026-12-23; S-007, S-008 archived 2026-12-21; S-009 archived 2026-12-23; S-010, S-011 archived 2026-12-24)
   - `B-NNN` opened by me (app §6): `B-016` (language in the contract, `F-018`) in triage, `B-017` (weekly report limit, `JF027`) done and acknowledged 2026-12-24, not validated live (Google sign-in on `prod` still open in the app's `R6-01`). Closed requests: `LOGS.md` §1.
 - **Repository:** branch `main`, remote `origin` = public GitHub repo `Kal9941/db-save-the-stickman` (history rewritten 2026-12-18 without the private word pool; the old private repo was deleted).
@@ -70,18 +70,6 @@
   - Delivery 2, first batch done on `dev`, not on `prod` (operator, 2026-12-24): `20261224191646_f018_words_en_es.sql` (private), 300 words in English and 300 in Spanish, 10 per category and difficulty, all passed the blind evaluation, 18 of 18 regional controls refused; pgTAP 583/583 locally and on `dev`. Not validated: no native reader yet (needed before `prod`, reader still to be chosen by the operator).
   - Left: 2 more batches of 300 per language, the 150-word practice pack per language. The QA account has only Portuguese words, so it answers `JF008` in the other two.
   - 100 medium words per language = 100 days of word of the day.
-
-#### F-019 Bring `prod` level with `dev`
-- **ID:** `F-019`
-- **Date / origin:** 2026-12-24 · operator's order, given in the app's session ("peça pro banco migrar o que está em dev para prod"), after app 0.11.0.1 (code 32) was checked on the phone against `dev`.
-- **Type:** environment · migrations only
-- **Request:** apply to `prod`, in order, the four migrations it is missing: `S-009`, `S-010`, `F-018` delivery 1 (`20261224182724`), `S-011` (`20261224184120`).
-  - No words with it: English and Spanish keep answering `JF008` / `unavailable` on `prod` until delivery 2 of `F-018`; that delivery to `prod` stays a separate request.
-  - The QA allow-lists stay empty on `prod`: the seeds of `S-009`/`S-010` must be refused there.
-  - Installed versions (up to 0.10.0.1, closed test) send no `p_language` and must keep playing in Portuguese. 0.10.0.1 does not know `JF027` and shows its generic error; accepted.
-- **Validate:** migration list equal on `dev` and `prod`; read-only checks on `prod`: every category, word and word of the day is `pt`, counts unchanged (900 words), one function each for `start_or_resume_game`, `start_daily`, `daily_status`; report limits 3 a day and 7 a week.
-- **Status:** done on 2026-12-24 — confirmed by the operator in this session; the four migrations applied to `prod` in order. Read-only checks: 30 migrations, last `20261224184120`; 900 words, 10 categories and 2 words of the day, all `pt`; 15 profiles and 34 games as before; one function each, `authenticated` only; limits 3 and 7 in `report_nickname`; QA allow-lists empty, so `qa_seed_reports` answers `JF009`. `dev` has one more migration, the words of `F-018` delivery 2. Not validated: no pgTAP and no call through the API on `prod`.
-- **Ack:** 2026-12-24
 
 ## 6. Queue of requests from the Appium suite (`appium-save-the-stickman`) — prefix `S-NNN`
 > Open entry for the suite's session: test data, fixed words, test accounts, dev-only seeds. Bugs seen by the suite go to the app (`Q-NNN`), not here.
