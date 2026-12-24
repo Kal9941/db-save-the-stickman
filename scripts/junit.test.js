@@ -33,8 +33,19 @@ test('a skip and a todo are not failures', () => {
 test('a file that stops before its plan ends is a failure', () => {
   const xml = fromPgProve(TAP);
   assert.match(xml, /<testsuite name="c_crash.test.sql" tests="2" failures="1" skipped="0">/);
-  assert.match(xml, /<failure message="stopped: 1 of 3 tests ran">/);
+  assert.match(xml, /<failure message="planned 3 tests, ran 1">/);
   assert.match(xml, /<failure message="stopped before its plan">/);
+});
+
+test('a file with more tests than its plan is a failure', () => {
+  const xml = fromPgProve('/t/x.test.sql .. \n1..1\nok 1 - a\nok 2 - b\nAll 1 subtests passed \n\nTest Summary Report\nFiles=1, Tests=2\nResult: FAIL\n');
+  assert.match(xml, /<testsuite name="x.test.sql" tests="3" failures="1" skipped="0">/);
+  assert.match(xml, /<failure message="planned 1 tests, ran 2">/);
+});
+
+test('a red run never becomes a green report', () => {
+  const xml = fromPgProve('/t/x.test.sql .. \n1..2\nok 1 - a\nok 3 - b\n\nTest Summary Report\nFiles=1, Tests=2\nResult: FAIL\n');
+  assert.match(xml, /<failure message="pg_prove refused the run">/);
 });
 
 test('repeated names stay apart and special characters are escaped', () => {

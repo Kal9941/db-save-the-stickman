@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     outputs:
-      allure: ${{ steps.allure.outcome }}
+      allure: ${{ steps.allure-upload.outcome }}
     steps:
       - uses: actions/checkout@v4
 
@@ -38,7 +38,7 @@ jobs:
         shell: bash # pipefail: tee must not hide a red run
         run: |
           mkdir -p reports
-          supabase test db --debug 2> reports/pgtap.log | tee reports/pgtap.tap || { grep -E '^psql:|ERROR|^LINE|^HINT' reports/pgtap.log | tail -50; exit 1; }
+          supabase test db --debug 2> reports/pgtap.log | tee reports/pgtap.tap || { grep -v NOTICE reports/pgtap.log | tail -n 100; exit 1; }
 
       - uses: actions/setup-node@v4
         if: ${{ !cancelled() }}
@@ -48,6 +48,7 @@ jobs:
       - name: Word pool and report tooling (node:test)
         if: ${{ !cancelled() }}
         run: >-
+          mkdir -p reports &&
           node --test
           --test-reporter=spec --test-reporter-destination=stdout
           --test-reporter=junit --test-reporter-destination=reports/node.xml
@@ -78,6 +79,7 @@ jobs:
         timeout-minutes: 3
         run: bash scripts/allure-report.sh reports/junit
       - name: Upload the Allure report
+        id: allure-upload
         if: ${{ !cancelled() && steps.allure.outcome == 'success' }}
         continue-on-error: true
         uses: actions/upload-artifact@v4
@@ -87,7 +89,7 @@ jobs:
           retention-days: 14
 
   publish-allure:
-    # Red runs are published too: the page shows the last run of main as it was.
+    # Red runs are published too; a run without the results of every suite keeps the previous page.
     name: Publish Allure report (GitHub Pages)
     needs: db-tests
     if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.db-tests.outputs.allure == 'success' }}

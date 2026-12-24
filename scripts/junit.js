@@ -49,10 +49,13 @@ function fromPgProve(tap) {
   const read = files.reduce((sum, file) => sum + file.tests.length, 0);
   if (read !== Number(total[1])) throw new Error(`read ${read} tests, pg_prove counted ${total[1]}`);
 
+  let failed = 0;
   const suites = files.map((file) => {
     const ran = file.tests.length;
-    if (file.stopped || file.plan === null || ran < file.plan) {
-      const message = file.plan === null ? 'stopped before its plan' : `stopped: ${ran} of ${file.plan} tests ran`;
+    if (file.stopped || file.plan === null || ran !== file.plan) {
+      let message = `planned ${file.plan} tests, ran ${ran}`;
+      if (file.plan === null) message = 'stopped before its plan';
+      else if (ran === file.plan) message = 'ended with an error after its last test';
       file.tests.push({ name: 'the file runs to its end', ok: false, message, detail: ['The error is in the log of the job.'] });
     }
     const seen = new Map();
@@ -64,9 +67,15 @@ function fromPgProve(tap) {
     });
     const skipped = file.tests.filter((test) => test.directive).length;
     const failures = file.tests.filter((test) => !test.ok && !test.directive).length;
+    failed += failures;
     return `  <testsuite name="${escape(file.name)}" tests="${cases.length}" failures="${failures}" skipped="${skipped}">\n`
       + `${cases.join('\n')}\n  </testsuite>\n`;
   });
+  // pg_prove also refuses a run for reasons that no single test shows, such as numbers out of order.
+  if (!failed && /^Result: FAIL/m.test(tap)) {
+    suites.push('  <testsuite name="pg_prove" tests="1" failures="1" skipped="0">\n    <testcase classname="pg_prove" name="the run is accepted">'
+      + `<failure message="pg_prove refused the run">${escape(tap.slice(tap.indexOf('Test Summary Report')))}</failure></testcase>\n  </testsuite>\n`);
+  }
   return `<?xml version="1.0" encoding="utf-8"?>\n<testsuites>\n${suites.join('')}</testsuites>\n`;
 }
 
@@ -77,7 +86,7 @@ function fromNodeTest(xml, suite) {
 
 function main([tap, node, output]) {
   mkdirSync(output, { recursive: true });
-  // The node:test part first: it is still worth reading when the database did not start.
+  // The node:test part first: it is still worth keeping when the database run broke.
   if (existsSync(node)) writeFileSync(path.join(output, 'node-test.xml'), fromNodeTest(readFileSync(node, 'utf8'), 'node:test'));
   writeFileSync(path.join(output, 'pgtap.xml'), fromPgProve(readFileSync(tap, 'utf8')));
 }

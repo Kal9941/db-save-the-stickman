@@ -9,7 +9,14 @@ remote=${ALLURE_REMOTE:-origin}
 
 rm -rf "$results"
 mkdir -p "$results"
-find "$@" -name '*.xml' -exec cp {} "$results" \;
+# Numbered copies: two folders may hold files with the same name. A missing folder stops the script on purpose,
+# because a report without one of the suites would look complete.
+files=$(find "$@" -name '*.xml')
+n=0
+while IFS= read -r file; do
+  n=$((n + 1))
+  [ -z "$file" ] || cp "$file" "$results/$n-$(basename "$file")"
+done <<<"$files"
 # When no test ran, an empty report must not replace the published one.
 if ! grep -rqs '<testcase' "$results"; then
   echo "::error title=Allure::no test results in $*"
