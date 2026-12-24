@@ -15,6 +15,8 @@ jobs:
     name: pgTAP + node:test
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    outputs:
+      allure: ${{ steps.allure-upload.outcome }}
     steps:
       - uses: actions/checkout@v4
 
@@ -30,19 +32,33 @@ jobs:
       - name: Start the local stack
         run: supabase start -x realtime,storage-api,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
 
+      # --debug prints every assertion; without it only the name of each file is shown.
       - name: pgTAP
-        run: supabase test db
+        id: pgtap
+        shell: bash # pipefail: tee must not hide a red run
+        run: |
+          mkdir -p reports
+          supabase test db --debug 2> reports/pgtap.log | tee reports/pgtap.tap || { grep -v NOTICE reports/pgtap.log | tail -n 100; exit 1; }
 
       - uses: actions/setup-node@v4
+        if: ${{ !cancelled() }}
         with:
           node-version: 22
 
-      - name: Word pool tooling (node:test)
+      - name: Word pool and report tooling (node:test)
+        if: ${{ !cancelled() }}
         run: >-
+          mkdir -p reports &&
           node --test
           --test-reporter=spec --test-reporter-destination=stdout
-          --test-reporter=junit --test-reporter-destination=junit.xml
-          supabase/words/lib.test.js
+          --test-reporter=junit --test-reporter-destination=reports/node.xml
+          supabase/words/lib.test.js scripts/junit.test.js
+
+      - name: JUnit of both suites
+        id: junit
+        if: ${{ !cancelled() && steps.pgtap.outcome != 'skipped' }}
+        continue-on-error: true
+        run: node scripts/junit.js reports/pgtap.tap reports/node.xml reports/junit
 
       # Kept 90 days, in one place: the history of each test (flaky, slow, failing).
       - name: Upload JUnit results
@@ -51,9 +67,45 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: junit
-          path: junit.xml
+          path: reports/junit/
           if-no-files-found: ignore
           retention-days: 90
+
+      - name: Generate the Allure report
+        # The tests decide the color of this job, not their report.
+        id: allure
+        if: ${{ !cancelled() && steps.junit.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 3
+        run: bash scripts/allure-report.sh reports/junit
+      - name: Upload the Allure report
+        id: allure-upload
+        if: ${{ !cancelled() && steps.allure.outcome == 'success' }}
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-report
+          path: reports/allure-report/
+          retention-days: 14
+
+  publish-allure:
+    # Red runs are published too; a run without the results of every suite keeps the previous page.
+    name: Publish Allure report (GitHub Pages)
+    needs: db-tests
+    if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.db-tests.outputs.allure == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: allure-report
+          path: reports/allure-report
+      - run: bash scripts/publish-allure.sh "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git"
 
   commits:
     name: Commit messages

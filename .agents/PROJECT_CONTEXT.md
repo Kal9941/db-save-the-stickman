@@ -26,8 +26,8 @@ Supabase database of the hangman game (`app-save-the-stickman`): schema, RLS, ga
 | Test type | Qty | Scope | Notes |
 |---|---|---|---|
 | pgTAP | 583 | `supabase/tests` | `schema` 32 · `rls` 21 · `game_start` 17 · `game_guess` 35 · `game_hint` 17 · `game_get` 10 · `words` 11 (private) · `qa_players` 24 · `nickname` 43 · `daily` 29 · `ranking` 18 · `ranking_periods` 20 · `streak` 30 · `qa_streak` 12 · `qa_email` 5 (removal check) · `monthly_level` 21 · `anti_farm` 17 · `app_version` 8 · `account_deletion` 17 · `nickname_reports` 68 · `qa_disposable` 24 · `qa_turns` 16 · `qa_reports` 47 · `languages` 41 — 583 green locally and on `dev` (2026-12-24) |
-| `node:test` | 32 | word tooling: `supabase/words/lib.test.js` | `node --test supabase/words/lib.test.js` (a directory argument fails on Node 26) |
-| **Total tests** | **615** | | <!-- R-COUNT --> |
+| `node:test` | 41 | word tooling: `supabase/words/lib.test.js` 32 · JUnit converter: `scripts/junit.test.js` 9 | `node --test supabase/words/lib.test.js scripts/junit.test.js` (a directory argument fails on Node 26) |
+| **Total tests** | **624** | | <!-- R-COUNT --> |
 
 ---
 
@@ -42,6 +42,7 @@ db-save-the-stickman/
 ├── .agents/          ACF memory + generic skills + lint + check-private.sh (public-repo privacy check)
 ├── .github/workflows/ ci.yml (pgTAP + node:test) · keep-alive.yml (reads `game_rules` on `dev` and `prod` every other day, against the free-plan pause)
 ├── .agents/skills/request-monitor/  ACF queue watch (§6.4 of AGENTS.md)
+├── scripts/          junit.js (pgTAP and node:test to JUnit) · allure-report.sh, publish-allure.sh (CI)
 └── supabase/         (R1) config.jsonc, migrations/, seed.sql, tests/
 ```
 
