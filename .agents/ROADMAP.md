@@ -1,19 +1,20 @@
 # ROADMAP.md — Status, Release Plan, Backlog and Queues · db-save-the-stickman
 
-> **Updated:** 2026-12-24 · **How to read:** hot up to `<!-- end-hot -->` — §1 status, §3 backlog table, §4 open decisions. Cold: §2 release plan, §5 `F-NNN` queue (from the app), §6 `S-NNN` queue (from the Appium suite), §8 item bodies. History: `LOGS.md`.
+> **Updated:** 2026-12-25 · **How to read:** hot up to `<!-- end-hot -->` — §1 status, §3 backlog table, §4 open decisions. Cold: §2 release plan, §5 `F-NNN` queue (from the app), §6 `S-NNN` queue (from the Appium suite), §8 item bodies. History: `LOGS.md`.
 
 ## 1. Status
 - **Current release:** R1 and the R2 db side are done on `dev` (R1 2026-12-11/12; R2 nickname, word of the day, rankings and Google linking 2026-12-13; history in `LOGS.md` §2). R4 db side (streak, milestone bonus, weekly ranking) on `dev` 2026-12-14 (`F-009`). R6 db side 2026-12-20: `F-014` minimum app version, `F-015`/`R2-05` account deletion on `dev`; 2026-12-23: `F-017` report and hide nicknames on `dev` and `prod`.
-  - 2026-12-24: `F-018` three languages: contract on `dev` and `prod`, first 300 English and 300 Spanish words on `dev` only; `S-011` report limits 3 a day / 7 a week on both. **Resume at:** `F-018` in §5 (native reader, next word batches).
+  - 2026-12-24: `F-018` three languages: contract on `dev` and `prod`, first 300 English and 300 Spanish words; `S-011` report limits 3 a day / 7 a week on both. **Resume at:** `F-018` in §5 (native reader, last word batch).
+  - 2026-12-25: `F-020` welcome bonus of the guided first game, `F-021` guide words and both batches of English and Spanish words (`F-018`) on `dev` and `prod` (operator).
   - Decisions D-13…D-19 are settled; the app mockups (`P0-02`) do not change tables.
-- **31 migrations (3 private) · 624 tests**: 583 pgTAP assertions (583/583 green locally and on `dev`, 2026-12-24) + 41 `node:test` <!-- R-COUNT --> <!-- R-COUNT: pgTAP --> <!-- R-COUNT: node:test -->
-- Public hardening (operator 2026-12-18, before the repo goes public): red-team review (mine + an independent subagent) → anti-farm migration `20261218193000_sec_public_hardening.sql` on `dev` and `prod`, QA email helpers for signed-in QA accounts only, word pool private (git-ignored: 3 migrations, `words.test.sql`, `supabase/words/*.json`, `docs/words/`), history rewritten without it, commits re-authored to the GitHub noreply address, published as the new public repo `Kal9941/db-save-the-stickman`; `B-013` done by the app (0.7.6.1), acknowledged.
+- **34 migrations (4 private) · 668 tests**: 626 pgTAP assertions (626/626 green locally and on `dev`, 2026-12-25) + 42 `node:test` <!-- R-COUNT --> <!-- R-COUNT: pgTAP --> <!-- R-COUNT: node:test -->
+- Public hardening (operator 2026-12-18, before the repo goes public): red-team review (mine + an independent subagent) → anti-farm migration `20261218193000_sec_public_hardening.sql` on `dev` and `prod`, QA email helpers for signed-in QA accounts only, word pool private (git-ignored: 4 migrations, `words.test.sql`, `supabase/words/*.json`, `docs/words/`), history rewritten without it, commits re-authored to the GitHub noreply address, published as the new public repo `Kal9941/db-save-the-stickman`; `B-013` done by the app (0.7.6.1), acknowledged.
   - Not done (low): `guess_letter`/`use_hint` lock the row by id before checking the owner; daily-word sharing between two accounts is inherent. — same source as `PROJECT_CONTEXT.md` §1.
-- **Queues:** `F-NNN` (§5): `F-018` in progress 2026-12-24 (three languages); `F-019` archived 2026-12-24
+- **Queues:** `F-NNN` (§5): `F-018` in progress 2026-12-24 (three languages); `F-019` archived 2026-12-24; `F-020` archived 2026-12-25; `F-021` archived 2026-12-25
   - `S-NNN` (§6): none open (F-009…F-013, S-003…S-006 archived 2026-12-18; F-014…F-016 archived 2026-12-20; F-017 archived 2026-12-23; S-007, S-008 archived 2026-12-21; S-009 archived 2026-12-23; S-010, S-011 archived 2026-12-24)
-  - `B-NNN` opened by me (app §6): `B-016` (language in the contract, `F-018`) in triage (Google sign-in on `prod` still open in the app's `R6-01`). Closed requests: `LOGS.md` §1.
+  - `B-NNN` opened by me (app §6): none open (Google sign-in on `prod` still open in the app's `R6-01`). Closed requests: `LOGS.md` §1.
 - **Repository:** branch `main`, remote `origin` = public GitHub repo `Kal9941/db-save-the-stickman` (history rewritten 2026-12-18 without the private word pool; the old private repo was deleted).
-  - **Environment:** Supabase CLI via `npx supabase` (3.8.0); Docker 29.10.1 (Docker Desktop must be running before `supabase test db`); linked to `jogo-forca-dev` (sa-east-1); local and `dev` migrations in sync (31, 2026-12-24), `prod` has 30 (all but the F-018 words). `prod` (`jogo-forca-prod`) created 2026-12-17: 30 migrations applied (the last 4 on 2026-12-24, `F-019`; next ones only when the operator asks) (read-only check: 900 words, empty QA allow-lists, ranking baseline only at that check; the app's `prod` smoke ran on 2026-12-21, `B-009`).
+  - **Environment:** Supabase CLI via `npx supabase` (3.8.0); Docker 29.10.1 (Docker Desktop must be running before `supabase test db`); linked to `jogo-forca-dev` (sa-east-1); local, `dev` and `prod` migrations in sync (34, 2026-12-25). `prod` (`jogo-forca-prod`) created 2026-12-17: 34 migrations applied (the last 4 on 2026-12-25, operator; next ones only when the operator asks) (read-only check 2026-12-25: 899 pt, 599 en and 600 es active words, empty QA allow-lists; the app's `prod` smoke ran on 2026-12-21, `B-009`).
 
 ---
 
@@ -29,7 +30,7 @@
 ## 4. Open decisions
 - ~~Q-03~~ done on 2026-12-20 (operator OK): S-004 QA email helpers removed by `20261221021951_q03_drop_qa_email_helpers.sql` on `dev` (2026-12-20) and `prod` (2026-12-21); `JF018` retired.
 - **Q-02** (final review, 2026-12-13): the word of the day uses the 300 medium words of the shared pool (word batch 2, 2026-12-18), one per day, never reused → pool empty around **2027-10** (from the first daily call on `dev`/`prod`); `daily_status` then answers `unavailable`. Decide before then: a daily-only pool or adding medium words (word generation cost: `AGENTS.md` §3.7).
-  - English and Spanish (F-018) have 100 medium words each: about 100 days from the first daily call in that language.
+  - English and Spanish (F-018) have 200 medium words each on `dev` and `prod`: about 200 days from the first daily call in that language.
 - ~~Q-01~~ accepted by the operator on 2026-12-12: 10 categories × 30 words (10 per difficulty), delivered as R1-03.
 - ~~P-05~~ accepted by the operator on 2026-12-11: two Supabase projects, `dev` (development + Appium) and `prod`.
 
@@ -69,10 +70,13 @@
   - **Nickname filter:** Spanish terms and more English ones (D-40).
   - **Environment:** `dev` first; `prod` only when the operator asks.
 - **Status:** in progress (2026-12-24)
-  - Delivery 1 done: `20261224182724_f018_languages.sql` on `dev` and `prod`; pgTAP 564/564 locally and on `dev`; contract in `PROJECT_CONTEXT.md` §8, adopted through `B-016`. On `prod`, English and Spanish answer `JF008` / `unavailable` until their words arrive.
-  - Delivery 2, first batch done on `dev`, not on `prod` (operator, 2026-12-24): `20261224191646_f018_words_en_es.sql` (private), 300 words in English and 300 in Spanish, 10 per category and difficulty, all passed the blind evaluation, 18 of 18 regional controls refused; pgTAP 583/583 locally and on `dev`. Not validated: no native reader yet (needed before `prod`, reader still to be chosen by the operator).
-  - Left: 2 more batches of 300 per language, the 150-word practice pack per language. The QA account has only Portuguese words, so it answers `JF008` in the other two.
-  - 100 medium words per language = 100 days of word of the day.
+  - Delivery 1 done: `20261224182724_f018_languages.sql` on `dev` and `prod`; pgTAP 564/564 locally and on `dev`; contract in `PROJECT_CONTEXT.md` §8, adopted by the app in 0.12.0.1 (`B-016`, validated on `dev` 2026-12-25).
+  - Delivery 2, first batch done on `dev` (operator, 2026-12-24) and `prod` (2026-12-25): `20261224191646_f018_words_en_es.sql` (private), 300 words in English and 300 in Spanish, 10 per category and difficulty, all passed the blind evaluation, 18 of 18 regional controls refused; pgTAP 583/583 locally and on `dev`. Not validated: no native reader yet; the operator sent the words to `prod` before that review (2026-12-25), the reader is still to be chosen.
+  - Practice packs done 2026-12-25: `en-practice-words.json` and `es-practice-words.json`, 150 words each, blind evaluation passed (221 of 300 at first); bundled in app 0.13.1.1 (`B-019`). No native reader yet.
+  - Second batch done on `dev` and `prod` (operator, 2026-12-25): `20261225214106_f018_words_batch2_en_es.sql` (private), 300 words per language, 20 per category and difficulty with the first one; blind evaluation passed, 35 Spanish words accepted by the rule below; pgTAP 626/626 locally and on `dev`.
+  - Rule (operator, 2026-12-25): in Spanish a word of any category with a second name in some country is accepted when it is understood in all of them and does not change meaning (PISTACHO, CASTAÑA); PALTA, FRESA and the like stay out.
+  - Left: 1 more batch of 300 per language, and a native reader for both. The QA account has only Portuguese words, so it answers `JF008` in the other two.
+  - 200 medium words per language = 200 days of word of the day.
 
 ## 6. Queue of requests from the Appium suite (`appium-save-the-stickman`) — prefix `S-NNN`
 > Open entry for the suite's session: test data, fixed words, test accounts, dev-only seeds. Bugs seen by the suite go to the app (`Q-NNN`), not here.

@@ -81,7 +81,7 @@ values (pg_temp.u(10), (select id from public.words where word = 'JENIPAPO'), 'd
 select private.ensure_daily_word();
 insert into st select 'win', to_jsonb(array(
   select distinct ch from public.words w, unnest(string_to_array(regexp_replace(w.normalized, '[ -]', '', 'g'), null)) ch
-  where w.id = (select dw.word_id from public.daily_words dw where dw.day = private.brt_today())));
+  where w.id = (select dw.word_id from public.daily_words dw where dw.day = private.brt_today() and dw.language = 'pt')));
 insert into st select 'miss', to_jsonb(array(
   select l from unnest(string_to_array('ABCDEFGHIJKLMNOPQRSTUVWXYZ', null)) l
   where l <> all (array(select jsonb_array_elements_text(v) from st where k = 'win'))));
@@ -90,7 +90,7 @@ select 'clean', to_jsonb((greatest(dp.base_points + least(gr.error_bonus * gr.ma
                           * gr.daily_multiplier))
 from public.difficulty_points dp cross join public.game_rules gr
 where dp.difficulty = (select w.difficulty from public.words w join public.daily_words dw on dw.word_id = w.id
-                       where dw.day = private.brt_today());
+                       where dw.day = private.brt_today() and dw.language = 'pt');
 
 create function pg_temp.letters(p_key text) returns text[] language sql as $$
   select array(select jsonb_array_elements_text(v) from st where k = p_key)

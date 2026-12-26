@@ -21,6 +21,8 @@ const RESERVED = ['AÇAÍ', 'PÉ-DE-MOLEQUE', 'JABUTICABA', 'GUARDA-CHUVA', 'CAM
 const RESERVED_BY_LANGUAGE = { pt: RESERVED, en: ['HOTEL', 'WINDOWSILL', 'QALISTONE'], es: ['HOTEL', 'MAÑANITA', 'CASTILLO'] };
 // test_only words of the dev QA players (S-001, supabase/dev/s001_qa_players.sql): never in a seed or the practice pack.
 const QA_WORDS = ['BALÃO', 'PORTA-RETRATO', 'PÃO DE MEL'];
+// Fixed words of the app's guided first game (F-021): bundled in the app, never in a pool (D-24).
+const GUIDE_WORDS = { pt: 'MAÇÃ', en: 'APPLE', es: 'ARAÑA' };
 // Same character set and map as words_word_format / words.normalized in the R1-02 migration.
 const WORD_FORMAT = /^[A-ZÁÀÂÃÄÉÈÊËÍÌÎÏÓÒÔÕÖÚÙÛÜÇÑ]+([ -][A-ZÁÀÂÃÄÉÈÊËÍÌÎÏÓÒÔÕÖÚÙÛÜÇÑ]+)*$/;
 const FROM = 'ÁÀÂÃÄÉÈÊËÍÌÎÏÓÒÔÕÖÚÙÛÜÇÑ';
@@ -85,6 +87,7 @@ function validateWords(list, opts = {}) {
     if (RESERVED_BY_LANGUAGE[language].includes(e.word)) errors.push(`${at}: reserved for the pgTAP fixtures`);
     const key = normalize(e.word);
     if (language === 'pt' && QA_WORDS.some((w) => normalize(w) === key)) errors.push(`${at}: dev QA word (S-001)`);
+    if (e.word === GUIDE_WORDS[language]) errors.push(`${at}: word of the guided first game (F-021)`);
     if (excluded.has(key)) errors.push(`${at}: in the excluded pool`);
     if (seen.has(key)) errors.push(`${at}: duplicate of #${seen.get(key)}`);
     else seen.set(key, i);

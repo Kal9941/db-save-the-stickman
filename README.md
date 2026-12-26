@@ -2,13 +2,13 @@
 
 ![Supabase CLI](https://img.shields.io/badge/Supabase%20CLI-3.6.0-3FCF8E?style=for-the-badge&logo=supabase&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)
-![pgTAP](https://img.shields.io/badge/pgTAP-583%20assertions-2E7D32?style=for-the-badge) <!-- R-COUNT: pgTAP -->
+![pgTAP](https://img.shields.io/badge/pgTAP-626%20assertions-2E7D32?style=for-the-badge) <!-- R-COUNT: pgTAP -->
 ![RLS](https://img.shields.io/badge/RLS-default%20deny-B71C1C?style=for-the-badge)
 [![AI Governance](https://img.shields.io/badge/AI%20Governance-ACF-1B2A4A?style=for-the-badge)](#-ai-agent-governance-agents)
 [![CI](https://img.shields.io/github/actions/workflow/status/Kal9941/db-save-the-stickman/ci.yml?branch=main&style=for-the-badge&label=CI)](https://github.com/Kal9941/db-save-the-stickman/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow?style=for-the-badge)](LICENSE)
 
-> **624 tests** (583 pgTAP + 41 `node:test`) · Supabase (Postgres 17, RLS, `security definer` RPCs) · the database behind "Salve o Boneco": the hidden word, the score and the levels live here, never on the device. <!-- R-COUNT --> <!-- R-COUNT: pgTAP --> <!-- R-COUNT: node:test -->
+> **668 tests** (626 pgTAP + 42 `node:test`) · Supabase (Postgres 17, RLS, `security definer` RPCs) · the database behind "Salve o Boneco": the hidden word, the score and the levels live here, never on the device. <!-- R-COUNT --> <!-- R-COUNT: pgTAP --> <!-- R-COUNT: node:test -->
 
 [![Allure Report](https://img.shields.io/badge/Allure%20report-view%20live%20%E2%86%92-FF6A00?style=for-the-badge)](https://kal9941.github.io/db-save-the-stickman/)
 
@@ -23,7 +23,7 @@
 | Score and levels | points by difficulty, hint cost, level mix for word picking, `words_solved` counter | `game_guess`, `game_start` |
 | Rate limit | minimum interval per game (`game_rules.min_action_interval_ms`, 250 ms) → `JF007` | `game_guess` |
 | Streak and weekly ranking | consecutive days with the word of the day won, milestone bonus (3/7/15/30, then every 30 days) stored on each finished game; weekly ranking from Monday 00:00 BRT | `streak.test.sql` (30 assertions) |
-| Word pool | 900 pt-BR words (10 categories × 30 easy/30 medium/30 hard) + 300 English and 300 Spanish (10 per difficulty), each word's hints evaluated blind by an independent AI session. **Private:** the words, hints and their migrations are not in this repository, so it cannot be used to solve games; the tooling in `supabase/words/` is | `words.test.sql` (11 assertions, private) |
+| Word pool | 900 pt-BR words (10 categories × 30 easy/30 medium/30 hard) + 600 English and 600 Spanish (20 per difficulty), each word's hints evaluated blind by an independent AI session. **Private:** the words, hints and their migrations are not in this repository, so it cannot be used to solve games; the tooling in `supabase/words/` is | `words.test.sql` (11 assertions, private) |
 | Anti-farm | a win scores 0 (`breakdown.noScore`) when faster than 3 s, on a word already won with points, or past 50 scored games a day | `anti_farm.test.sql` |
 | Offline practice pack | 150 more words (10 categories × 5/5/5) bundled in the app, never sharing a word with the online pool; hints evaluated blind in batches | `supabase/words/practice-words.json`, `validate.js --exclude` |
 | Account deletion | `delete_my_account()`: a signed-in player (guest or linked) deletes the account and every row tied to it at once (Play policy) | `account_deletion.test.sql` (16 assertions) |
@@ -32,7 +32,7 @@
 ## 🔍 Code Tour
 | Path | What it holds |
 |---|---|
-| `supabase/migrations/` | schema + RLS, game RPCs, rankings, streak, QA helpers, account deletion (31 migrations, 3 of them private; never edited once applied) |
+| `supabase/migrations/` | schema + RLS, game RPCs, rankings, streak, QA helpers, account deletion (34 migrations, 4 of them private; never edited once applied) |
 | `supabase/tests/` | pgTAP suites, one file per area |
 | `supabase/words/` | word pool tooling: validator, blind hint evaluator, migration generator, the pool and its evaluation records |
 | `scripts/` | test results to JUnit, Allure report and its publication |
@@ -52,7 +52,7 @@ The Android app ([`app-save-the-stickman`](https://github.com/Kal9941/app-save-t
 | `game_guess.test.sql` | 35 | guesses, win/lose, score, level up, rate limit |
 | `game_hint.test.sql` | 17 | hint cost and order |
 | `game_get.test.sql` | 10 | read-only recovery of a game state |
-| `words.test.sql` | 11 | private (not in this repository): the seeded pools, 900 Portuguese, 300 English and 300 Spanish words, counts, format, hints never contain their word |
+| `words.test.sql` | 11 | private (not in this repository): the seeded pools, 900 Portuguese, 600 English and 600 Spanish words, counts, format, hints never contain their word |
 | `qa_players.test.sql` | 24 | QA allow-list: fixed word order, `qa_reset_player`, `qa_set_nickname_changes`, `qa_clear_nickname`, test-only words never reach normal players |
 | `nickname.test.sql` | 43 | nickname format, uniqueness, profanity filter (leet, repeats, English, whole-nickname terms, false-hit guard), guests refused, change limit and credits |
 | `daily.test.sql` | 29 | word of the day: one per BRT day, parallel to the normal game, ×2, day turn |
@@ -69,10 +69,12 @@ The Android app ([`app-save-the-stickman`](https://github.com/Kal9941/app-save-t
 | `qa_reports.test.sql` | 47 | QA helper: a target player to report, under review, beside an own refused nickname or with the daily or weekly report limit used; nobody else touched |
 | `languages.test.sql` | 41 | Portuguese, English and Spanish: words and daily word per language, old calls stay Portuguese, one daily attempt in total |
 | `account_deletion.test.sql` | 17 | account deletion: guest and linked, every own row gone (auth user, identity, profile, games, ranking history), nothing of others touched |
+| `welcome_bonus.test.sql` | 37 | welcome bonus: once per player, guests included, counted in totals, level, rankings and closed periods, never as a game |
+| `guide_words.test.sql` | 6 | words of the guided first game: never drawn; a game already open with one ends normally |
 | `app_version.test.sql` | 8 | minimum app version: readable by anon and signed-in clients, never writable by them |
-| `supabase/words/lib.test.js` | 32 | pool validation, evaluator scoring, SQL generation |
+| `supabase/words/lib.test.js` | 33 | pool validation, evaluator scoring, SQL generation |
 | `scripts/junit.test.js` | 9 | pgTAP output to JUnit: failures, skips, files that stop halfway |
-| **Total** | **624** | 583 pgTAP + 41 `node:test` <!-- R-COUNT --> |
+| **Total** | **668** | 626 pgTAP + 42 `node:test` <!-- R-COUNT --> |
 
 ## ⚙️ Getting Started
 Requires Docker and Node.
@@ -84,10 +86,10 @@ npx supabase test db
 node --test supabase/words/lib.test.js scripts/junit.test.js
 ```
 
-On a public clone the database starts with no playable words (the word pool is private), so `words.test.sql` is absent (the other 572 assertions run, all green) and the game RPCs answer `JF008` (no word available) until you insert words of your own; every other suite builds its own fixture words.
+On a public clone the database starts with no playable words (the word pool is private), so `words.test.sql` is absent (the other 615 assertions run, all green) and the game RPCs answer `JF008` (no word available) until you insert words of your own; every other suite builds its own fixture words.
 
 ## 🔄 CI/CD
-[GitHub Actions](.github/workflows/ci.yml) starts the local stack (database, Auth and REST), applies every migration from scratch and runs the pgTAP suites and the `node:test` tooling tests on every push to `main` and every pull request — the public-clone run described above. A push to `main` publishes every assertion, with its history, as an [Allure report](https://kal9941.github.io/db-save-the-stickman/): 613 of the 624 tests, because the 11 of `words.test.sql` are private. pgTAP does not time its assertions, so their duration is empty there. Migrations still reach the `dev` project only after a green local run. A second workflow, [keep-alive](.github/workflows/keep-alive.yml), reads one public config row of each hosted project every other day, so the free plan does not pause them. <!-- R-COUNT -->
+[GitHub Actions](.github/workflows/ci.yml) starts the local stack (database, Auth and REST), applies every migration from scratch and runs the pgTAP suites and the `node:test` tooling tests on every push to `main` and every pull request — the public-clone run described above. A push to `main` publishes every assertion, with its history, as an [Allure report](https://kal9941.github.io/db-save-the-stickman/): 657 of the 668 tests, because the 11 of `words.test.sql` are private. pgTAP does not time its assertions, so their duration is empty there. Migrations still reach the `dev` project only after a green local run. A second workflow, [keep-alive](.github/workflows/keep-alive.yml), reads one public config row of each hosted project every other day, so the free plan does not pause them. <!-- R-COUNT -->
 
 ## 🤖 AI Agent Governance (`.agents/`)
 Agent work follows the Agents Context Framework (ACF, DEV profile): rules, context, plan and history in four files, read hot/cold.
