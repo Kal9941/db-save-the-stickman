@@ -64,7 +64,7 @@ set local role postgres;
 select is(pg_temp.daily_word_of('e1000000-0000-0000-0000-000000000001'), 'PITOMBA',
           'start_daily gives the QA account its fixed daily word');
 select is(pg_temp.daily_word_of('a1000000-0000-0000-0000-000000000001'),
-          (select w.word from public.daily_words dw join public.words w on w.id = dw.word_id where dw.day = private.brt_today()),
+          (select w.word from public.daily_words dw join public.words w on w.id = dw.word_id where dw.day = private.brt_today() and dw.language = 'pt'),
           'a normal player still gets the shared daily word');
 
 -- The QA account wins on purpose: day 3 → +10

@@ -202,6 +202,14 @@ test('validateWords rejects a dev QA word in any pool', () => {
   oneError(list, /QA/);
 });
 
+test('validateWords rejects the words of the guided first game (F-021)', () => {
+  const words = { pt: ['MAÇÃ', 'Frutas'], en: ['APPLE', 'Fruits'], es: ['ARAÑA', 'Animales'] };
+  for (const [language, [word, category]] of Object.entries(words)) {
+    const entry = { word, category, difficulty: 'easy', hints: ['x1', 'x2', 'x3'] };
+    assert.match(lib.validateWords([entry], { language, partial: true }).join(), /guided first game/, language);
+  }
+});
+
 // F-018: English and Spanish pools
 const badger = (o) => ({ word: 'BADGER', category: 'Animals', difficulty: 'easy',
   hints: ['Lives in the woods', 'Digs large burrows', 'Has a striped face'], ...o });
